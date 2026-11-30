@@ -14,7 +14,7 @@
 var SHEET_ID = '1lx6ewkSI98GBUmrWBMUDed7UkfaLtIQrNCwANOz8CsY';   // "Pivot — Manual itinerary"
 var RESPONSES_TAB = 'Form responses';
 var MAX_PASSENGERS = 4;
-var MAX_FLIGHTS = 6;
+var MAX_FLIGHTS = 8;
 var TITLES = ['Mr', 'Mrs', 'Ms', 'Miss', 'Mstr', 'Dr'];
 var CABINS = ['Economy', 'Premium Economy', 'Business', 'First'];
 
@@ -90,7 +90,8 @@ function createManualItineraryForm() {
   var addFlightItems = [];
   for (var f = 1; f <= MAX_FLIGHTS; f++) {
     flightPages.push(form.addPageBreakItem().setTitle('Flight ' + f).setHelpText(
-        f === 1 ? 'Enter flights in travel order. Connecting flights are separate flights.' : ''));
+        f === 1 ? 'Enter flights in travel order. A connection is just the next flight: add it as its own flight and the layover time is worked out for you.'
+                : 'Connecting flight (or the return)? Enter it here, as the next flight. The layover time is worked out for you.'));
     var P = 'Flight ' + f + ' - ';
     text(P + 'Flight number', 'Airline code + number, e.g. SV 774', true, flightNoRule);
     text(P + 'Operated by (airline)', 'The airline name as it should print, e.g. Saudia', true);
@@ -113,7 +114,8 @@ function createManualItineraryForm() {
       text(P + 'Seat, passenger ' + k, k === 1 ? 'Optional — leave empty if no seat is assigned. One box per passenger, in the order entered above.' : 'Optional', false, seatRule);
     }
     if (f < MAX_FLIGHTS) {
-      addFlightItems.push({ f: f, item: form.addMultipleChoiceItem().setTitle(P + 'Add another flight?').setRequired(true) });
+      addFlightItems.push({ f: f, item: form.addMultipleChoiceItem().setTitle(P + 'Add another flight?')
+          .setHelpText('Choose Yes if there is a connection after this flight, or a return flight.').setRequired(true) });
     }
   }
 
@@ -125,13 +127,17 @@ function createManualItineraryForm() {
     o.item.setChoices([yes, no]);
   });
   addFlightItems.forEach(function (o) {
-    var yes = o.item.createChoice('Yes — add flight ' + (o.f + 1), FormApp.PageNavigationType.CONTINUE);
+    var yes = o.item.createChoice('Yes — add flight ' + (o.f + 1) + ' (a connection or the return)', FormApp.PageNavigationType.CONTINUE);
     var no = o.item.createChoice('No — submit', FormApp.PageNavigationType.SUBMIT);
     o.item.setChoices([yes, no]);
   });
 
   // ───────── send the answers to a tab of the existing sheet ─────────
   var ss = SpreadsheetApp.openById(SHEET_ID);
+  // Re-running this script makes a NEW form. If an earlier "Form responses" tab exists, set it aside so the new
+  // form's answers can take that name (the runner reads only the tab called exactly RESPONSES_TAB).
+  var oldTab = ss.getSheetByName(RESPONSES_TAB);
+  if (oldTab) oldTab.setName(RESPONSES_TAB + ' (old ' + Utilities.formatDate(new Date(), 'Asia/Riyadh', 'dd MMM HHmm') + ')');
   var before = ss.getSheets().map(function (s) { return s.getSheetId(); });
   form.setDestination(FormApp.DestinationType.SPREADSHEET, SHEET_ID);
   SpreadsheetApp.flush();

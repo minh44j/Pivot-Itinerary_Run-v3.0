@@ -174,6 +174,14 @@ flight-no / airport / time; non-Confirmed status).
   executives (`manual_form/README.md`). Tested end to end with fake Sheets/Drive/Gmail clients (good / outside
   e-mail / bad time / no trigger / empty sheet). 335 tests pass.
 
+- **2026-11-30 — manual Form: connections made obvious, and 8 flights (was 6):**
+  The Form already handled connections (each flight is entered separately; `_finalize` groups outbound/inbound by the biggest gap and
+  computes layovers — verified on the four-flight DMM–IST–OGU round trip: 7h 40m and 2h 35m, as printed on the ticket) but nothing
+  said so. Every flight page now says a connection is the next flight, "Add another flight?" explains when to choose Yes, and the
+  limit is **8** (`manual_sheet.MAX_FLIGHTS`, the `.gs`, parser). The typed sheet keeps **6** rows (`SHEET_MAX_FLIGHTS`; its layout is
+  fixed and the live sheet already exists). **Takes effect only when the owner re-runs the script** (new Form, new link; the old
+  responses tab is renamed automatically — see `manual_form/README.md`). 370 tests pass.
+
 - **2026-11-24 (later) — Heroicons now used: the Air Suvidha guide and the promo page swapped from hand-drawn SVGs (owner confirmed):**
   Guide (`air_suvidha/generate_air_suvidha_guide.py`, imports `/icons.py`): passport→`identification`, phone→`phone`,
   flight→`paper-airplane`, health→`heart`, edit→`pencil-square`, download→`arrow-down-tray`, show→`eye`, free→`gift`,

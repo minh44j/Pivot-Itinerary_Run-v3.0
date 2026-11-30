@@ -13,7 +13,7 @@ open the Form ─▶ fill ─▶ Submit ─▶ runner (every poll, a few minutes
 2. **Booking:** PNR (required); agency/CRS reference and *Booked on* only if the ticket shows them.
 3. **Passengers** (up to 4, one page each — answer *Add another passenger?*): title, given name(s), surname,
    ticket number typed as `070-6021922265` (3 digits, a dash, the rest — the dash keeps Google from dropping a leading 0).
-4. **Flights** (up to 6, travel order; a connection is its own flight — answer *Add another flight?*): flight number
+4. **Flights** (up to 8, travel order; **a connection is just the next flight** — answer *Add another flight?* Yes; the layover time is worked out for you): flight number
    `SV 774`, airline, airport codes **and cities**, departure/arrival date and **local** 24-hour time (`18:05`), cabin.
    Optional: terminals, duration, baggage as printed, a seat box per passenger. Two airlines on one ticket? Put the
    second airline's own reference in **Airline reference** on that flight.
@@ -39,5 +39,11 @@ The Form writes its answers to a **Form responses** tab of the *Pivot — Manual
 * **PDF goes only to a Pivot address** (`pivottmc.com` / `pivot-travels.com`) — it holds passenger data.
 * **Privacy:** passenger data stays in Workspace (the sheet, e-mails). The public Action log prints counts only.
 * **Revision stamp:** building the same booking again prints *Revision 2*.
-* **History** tab: one line per attempt. **Limits:** 4 passengers, 6 flights; baggage is per flight.
+* **History** tab: one line per attempt. **Limits:** 4 passengers, 8 flights on the Form (6 on the typed sheet); baggage is per flight.
 * Changing a question title breaks the runner's reading: titles are a contract with `manual_sheet.py` (a test checks them).
+
+## Updating the Form (when `create_manual_form.gs` changes)
+Re-running the script makes a **new** Form: (1) in script.google.com paste the new file over the old one, Save, Run `createManualItineraryForm`;
+(2) the old "Form responses" tab is renamed "Form responses (old …)" automatically and the new form's answers take the name the runner reads;
+(3) give the executives the **new** link (and update the GitHub secret `MANUAL_FORM_URL` if you set it); (4) open the OLD form →
+Responses → turn **Accepting responses** off, so nobody submits to it by mistake.

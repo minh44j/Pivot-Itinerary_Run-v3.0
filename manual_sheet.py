@@ -19,7 +19,8 @@ import extractors
 # The PDF carries passenger names and ticket numbers, so it may only be sent to a Pivot mailbox.
 ALLOWED_RECIPIENT_DOMAINS = ("pivottmc.com", "pivot-travels.com")
 MAX_PASSENGERS = 4
-MAX_FLIGHTS = 6
+MAX_FLIGHTS = 8                   # the Google FORM and the parser: a round trip with two connections each way
+SHEET_MAX_FLIGHTS = 6             # the typed 'New booking' sheet has fixed rows for 6 (see FLIGHT_FIRST_ROW)
 
 # ── question titles (the contract with the Apps Script) ────────────────────────
 BOOKING_FIELDS = ("PNR", "Agency reference", "CRS reference", "Booked on")
@@ -288,7 +289,7 @@ def grid_to_form(grid):
     for n in range(1, MAX_PASSENGERS + 1):
         for field, c in PAX_COLS.items():
             cells[pax_title(n, field)] = _cell(grid, PAX_FIRST_ROW + n - 1, c)
-    for n in range(1, MAX_FLIGHTS + 1):
+    for n in range(1, SHEET_MAX_FLIGHTS + 1):
         r = FLIGHT_FIRST_ROW + n - 1
         for field, c in FLIGHT_COLS.items():
             cells[flight_title(n, field)] = _cell(grid, r, c)

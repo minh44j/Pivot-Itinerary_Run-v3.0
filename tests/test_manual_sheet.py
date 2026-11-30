@@ -156,7 +156,7 @@ def test_the_layout_constants_are_consistent():
     cols = list(M.FLIGHT_COLS.values()) + list(M.SEAT_COLS)
     assert len(set(cols)) == len(cols) == 21 and set(M.FLIGHT_COLS) == set(M.FLIGHT_FIELDS)
     assert M.col_index("A") == 0 and M.col_index("V") == 21 and M.col_index("AA") == 26
-    assert M.FLIGHT_FIRST_ROW + M.MAX_FLIGHTS - 1 < M.TRIGGER_CELL[0] and M.PAX_FIRST_ROW + M.MAX_PASSENGERS - 1 < M.FLIGHT_FIRST_ROW
+    assert M.FLIGHT_FIRST_ROW + M.SHEET_MAX_FLIGHTS - 1 < M.TRIGGER_CELL[0] and M.PAX_FIRST_ROW + M.MAX_PASSENGERS - 1 < M.FLIGHT_FIRST_ROW
     protected = {M.EMAIL_CELL[0], M.TRIGGER_CELL[0], M.STATUS_CELL[0]}
     for rng in M.CLEAR_RANGES:                    # a wipe must never touch the e-mail, trigger or status cells
         lo, hi = (int("".join(ch for ch in part if ch.isdigit())) for part in rng.split(":"))
@@ -253,3 +253,38 @@ def test_header_match_ignores_case():
     headers = ["email address" if h == M.EMAIL_HEADER else h for h in headers]
     data, problems, info = M.parse_row(headers, row)
     assert info["email"] == "exec@pivottmc.com" and not problems
+
+
+# ── connections: up to 8 flights on the FORM (the typed sheet keeps 6 rows) ─────
+def test_form_takes_eight_flights_and_sheet_keeps_six():
+    assert M.MAX_FLIGHTS == 8 and M.SHEET_MAX_FLIGHTS == 6
+    gs = (ROOT / "manual_form" / "create_manual_form.gs").read_text(encoding="utf-8")
+    assert "var MAX_FLIGHTS = 8;" in gs
+
+
+def test_eight_flight_round_trip_with_two_connections_each_way():
+    def fl(no, a, b, d, dep, arr, dd=None):
+        return [f"{no}", "Turkish Airlines", a, a, b, b, d, dep, dd if dd is not None else d, arr, "Economy"]
+    keys = ["Flight number", "Operated by (airline)", "From (airport code)", "From city", "To (airport code)", "To city",
+            "Departure date", "Departure time", "Arrival date", "Arrival time", "Cabin class"]
+    legs = [("TK 1", "DMM", "IST", 46000, "01:00", "05:00"), ("TK 2", "IST", "ESB", 46000, "09:00", "10:10"),
+            ("TK 3", "ESB", "SAW", 46000, "12:00", "13:10"), ("TK 4", "SAW", "OGU", 46000, "15:00", "16:40"),
+            ("TK 5", "OGU", "SAW", 46010, "10:00", "11:40"), ("TK 6", "SAW", "ESB", 46010, "13:00", "14:10"),
+            ("TK 7", "ESB", "IST", 46010, "16:00", "17:10"), ("TK 8", "IST", "DMM", 46010, "19:00", "23:00")]
+    headers = [M.TIMESTAMP_HEADER, M.EMAIL_HEADER, "PNR", "Booked on", "Passenger 1 - Title", "Passenger 1 - Given name(s)",
+               "Passenger 1 - Surname", "Passenger 1 - Ticket number"]
+    row = ["t", "exec@pivottmc.com", "ABC123", 46000, "Mr", "A", "B", "2352293872152"]
+    for n, (no, a, b, d, dep, arr) in enumerate(legs, 1):
+        vals = dict(zip(keys, [no, "Turkish Airlines", a, a, b, b, d, dep, d, arr, "Economy"]))
+        for k in keys:
+            headers.append(M.flight_title(n, k)); row.append(vals[k])
+    data, problems, info = M.parse_row(headers, row)
+    assert not problems, problems
+    assert data["journey_type"] == "Round Trip"
+    assert [len(s["flights"]) for s in data["segments"]] == [4, 4]
+    assert [len(s["layovers"]) for s in data["segments"]] == [3, 3]
+
+
+def test_the_typed_sheet_still_reads_only_its_six_rows():
+    h, row = M.grid_to_form(_grid())
+    assert M.flight_title(6, "Flight number") in h and M.flight_title(7, "Flight number") not in h

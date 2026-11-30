@@ -136,7 +136,7 @@ def build(path):
         head(ws, f"{col}{hr}", f"Seat\npassenger {k}\n(14A)")
     ws.row_dimensions[hr].height = 50
     fmts = {"Departure date": "dd mmm yyyy", "Arrival date": "dd mmm yyyy", "Departure time": "hh:mm", "Arrival time": "hh:mm"}
-    for n in range(1, M.MAX_FLIGHTS + 1):
+    for n in range(1, M.SHEET_MAX_FLIGHTS + 1):
         r = M.FLIGHT_FIRST_ROW + n - 1
         label(ws, f"A{r}", f"Flight {n}", n == 1)
         for field, col in M.FLIGHT_COLS.items():
@@ -177,7 +177,7 @@ def build(path):
         v.add(rng)
 
     pf, pl = M.PAX_FIRST_ROW, M.PAX_FIRST_ROW + M.MAX_PASSENGERS - 1
-    ff, fl = M.FLIGHT_FIRST_ROW, M.FLIGHT_FIRST_ROW + M.MAX_FLIGHTS - 1
+    ff, fl = M.FLIGHT_FIRST_ROW, M.FLIGHT_FIRST_ROW + M.SHEET_MAX_FLIGHTS - 1
     dv(f"B{pf}:B{pl}", type="list", formula1='"' + ",".join(M.TITLES) + '"', errorTitle="Title", error="Pick a title from the list.")
     dv(f"L{ff}:L{fl}", type="list", formula1='"' + ",".join(M.CABINS) + '"', errorTitle="Cabin class", error="Pick a cabin class from the list.")
     dv(f"{M.TRIGGER_CELL[1]}{M.TRIGGER_CELL[0]}", type="list", formula1='"' + M.TRIGGER_TEXT + '"', errorTitle="Build", error="Choose BUILD NOW from the list.")
