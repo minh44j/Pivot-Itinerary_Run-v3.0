@@ -167,8 +167,9 @@ proceed with stated assumptions.
   code, else nothing). A flight number that is not recognisable leaves the card byte-for-byte as before. Page counts unchanged on the
   4-leg Turkish round trip (3 pages) and a 2-passenger one-way (2 pages). **Logos are only added after being checked by eye:** the
   free download source (`pics.avs.io`, allowed in the cloud environment for this) returned the WRONG airline for `RX` (Riyadh Air ->
-  Regent Airways) and `9P` (Fly Jinnah -> Air Arabia) and a defunct one for `IG`, so those three are absent on purpose and fall back to
-  the code. 24 logos are shipped (see `assets/airlines/README.md`). `tests/test_airline_logo.py`; 396 tests pass.
+  Regent Airways), `9P` (Fly Jinnah -> Air Arabia), `PF` (Air Sial -> the defunct Primera Air) and a defunct one for `IG`, so those
+  four are absent on purpose and fall back to the code. 28 logos are shipped (see `assets/airlines/README.md`); a scan of the cs@ mailbox
+  (200 days) found the airlines actually booked, and only RX, 9P and PF (need the airlines' own brand files) are missing from them. `tests/test_airline_logo.py`; 397 tests pass.
 
 - **2026-12-01 — Akbar "flight number, airport or time could not be read" on a UK airport (Riyadh Air RUH↔LHR, AS261958860), plus two wrong facts hiding behind it:**
   Diagnosed per §9 on the real PDF pulled from cs@ by message id. (1) **Airport codes.** For a UK airport Akbar prints the AIRPORT NAME and the
