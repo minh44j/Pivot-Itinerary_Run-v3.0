@@ -1,0 +1,77 @@
+Name : PIVOT TRAVEL MANAGEMENT COMPANY
+2762 IBN AL ANBARI STREET AL AMAL,SUITE 20 MOBCO BUILDING,AL
+Address :
+AMAL,IBN AL ANBARI STREET
+Tel : 500000000
+Email : cs@pivottmc.com
+License Category : TRAVEL AGENCY
+Ref. No: Date of Booking: Status:
+Web check-in
+AS260000001 01 December 2026 CONFIRMED
+ONWARD Riyadh LONDON HEATHROW AIRPORT , GB
+Airline Ref : RX9999A1B2C3D CRS Ref : QQ1234
+17 Jan 2027 | Non Stop | 06 hrs 15 mins
+Cabin Baggage
+Travel Class Check-In Baggage
+Riyadh Air Adult 7 Kg Cabin Bag + 5 Kg
+Economy Adult - 25 Kg
+Personal Item
+Departure date &
+Flight Number From (Terminal) Stops To (Terminal) Arrival date & time
+time
+Riyadh [RUH] LONDON HEATHROW AIRPORT ,
+RX 401
+King Khaled International 03:15 Non Stop , GB [LHR] 07:30
+Operated by:Riyadh Airport , Sun, 17 Jan 27 (06h:15m) Heathrow Airport , Sun, 17 Jan 27
+Air
+Saudi Arabia, United Kingdom,
+RETURN LONDON HEATHROW AIRPORT , GB Riyadh
+Airline Ref : RX9999A1B2C3D CRS Ref : QQ1234
+22 Jan 2027 | Non Stop | 07 hrs 30 mins
+Cabin Baggage
+Travel Class Check-In Baggage
+Riyadh Air Adult 7 Kg Cabin Bag + 5 Kg
+Economy Adult - 25 Kg
+Personal Item
+Departure date &
+Flight Number From (Terminal) Stops To (Terminal) Arrival date & time
+time
+LONDON HEATHROW AIRPORT , Riyadh [RUH]
+RX 402
+GB [LHR] 09:30 Non Stop , King Khaled International 19:00
+Operated by:Riyadh Heathrow Airport , Fri, 22 Jan 27 (07h:30m) Airport , Fri, 22 Jan 27
+Air
+United Kingdom, Saudi Arabia,
+Traveler(s) Information
+ONWARD
+Code Name Ticket No.
+Mr. TESTA PERSONA
+1234567890123
+Baggage
+Carry-On :Adult 7 Kg Cabin Bag + 5 Kg Personal Item
+Bag 1 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Bag 2 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Refer to airline baggage policy for further details.
+Baggage Allowance : Adult - 25 Kg
+Bag 1 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Bag 2 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Refer to airline baggage policy for further details.
+RETURN
+Code Name Ticket No.
+Mr. TESTA PERSONA
+1234567890123
+Baggage
+Carry-On :Adult 7 Kg Cabin Bag + 5 Kg Personal Item
+Bag 1 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Bag 2 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Refer to airline baggage policy for further details.
+Baggage Allowance : Adult - 25 Kg
+Bag 1 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Bag 2 Chgs May Apply if Bags Exceed Ttl Wt Allowance
+Refer to airline baggage policy for further details.
+Base Fare Taxes and Charges SSR Amount Total
+2172.00 1392.75 0.00 3564.75
+Total Net Fare : 3559.75
+Important Note : Transit Visa is a mandatory requirement if there are via TWO Schengen countries or TWO stop in same countries
+Important Note : Refund/date change penalties upto 100% may apply, Refund/date change penalties upto 100% may applyRefund/date change penalties upto 100% may
+apply, Refund/date change penalties upto 100% may apply
