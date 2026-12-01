@@ -107,7 +107,7 @@ def test_logos_are_visually_the_same_size():
     sizes = {f.stem: G._airline_logo_size(f.stem) for f in LOGOS.glob("*.png")}
     assert all(sizes.values())
     for code, (w, h) in sizes.items():
-        assert w <= 112 and 10 <= h <= 38, (code, w, h)
+        assert w <= 112 and 10 <= h <= 44, (code, w, h)
         if code not in G._LOGO_SCALE:
             assert w <= 100 and 14 <= h <= 32, (code, w, h)
     areas = [w * h for c, (w, h) in sizes.items() if c not in G._LOGO_SCALE]
@@ -125,13 +125,15 @@ def test_no_logo_means_no_size():
     assert G._airline_logo_size("ZZ") is None
 
 
-def test_owner_corrections_indigo_bigger_gulf_air_and_oman_air_smaller():
+def test_owner_corrections_indigo_smaller_gulf_air_and_oman_air_bigger():
+    """IndiGo looks bigger than the rest -> shrunk; Gulf Air and Oman Air look smaller -> enlarged (owner's wording)."""
     base = {c: G._LOGO_SCALE.pop(c) for c in ("6E", "GF", "WY")}
     try:
         plain = {c: G._airline_logo_size(c) for c in base}
     finally:
         G._LOGO_SCALE.update(base)
     now = {c: G._airline_logo_size(c) for c in base}
-    assert now["6E"][0] * now["6E"][1] > plain["6E"][0] * plain["6E"][1] * 1.3
-    assert now["GF"][0] * now["GF"][1] < plain["GF"][0] * plain["GF"][1] * 0.75
-    assert now["WY"][0] * now["WY"][1] < plain["WY"][0] * plain["WY"][1] * 0.75
+    area = lambda s: s[0] * s[1]
+    assert area(now["6E"]) < area(plain["6E"]) * 0.75
+    assert area(now["GF"]) > area(plain["GF"]) * 1.4
+    assert area(now["WY"]) > area(plain["WY"]) * 1.05
