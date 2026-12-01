@@ -144,3 +144,28 @@ def test_airlines_with_a_wrong_logo_at_the_source_are_absent():
     # NA shows North American Airlines and OV the defunct Estonian Air at the download source.
     for code in ("NA", "OV", "IG"):
         assert not (LOGOS / f"{code}.png").exists()
+
+
+# --- Manila had no airport name (booking 7CTIDZ): the arrival card showed only "Terminal 3" ---------------------------
+def test_manila_arrival_card_shows_the_airport_name_with_the_terminal():
+    p = {"name": "Test Passenger", "cabin_bag": "7kg", "checked_bag": "30kg", "seat": ""}
+    d = E._finalize({
+        "portal": "Manual", "pnr": "TEST12", "booked_on": "01 Dec 2026", "status": "Confirmed",
+        "passengers": [{**p, "ticket_no": "217-1234567890"}],
+        "flights": [{"flight_no": "TG 624", "airline": "Thai Airways", "dep_iata": "BKK", "arr_iata": "MNL",
+                     "dep_city": "Bangkok", "arr_city": "Manila", "dep_airport": "", "arr_airport": "",
+                     "terminal": "", "arr_terminal": "3", "dep_time": "14:15", "dep_date": "10 Dec 2026",
+                     "arr_time": "18:25", "arr_date": "10 Dec 2026", "cabin": "Economy", "duration": "3h 10m",
+                     "pax": [dict(p)]}]})
+    h = G.build_html(d)
+    assert "Ninoy Aquino International Airport &middot; Terminal 3" in h
+    assert '<div class="ap">Terminal 3</div>' not in h          # the bare-terminal line was the bug
+
+
+def test_airport_name_table_is_clean():
+    names = E.AIRPORT_NAMES
+    assert len(names) >= 100
+    for code, name in names.items():
+        assert len(code) == 3 and code == code.upper(), code
+        assert name.strip() == name and len(name) > 6, (code, name)
+        assert "terminal" not in name.lower(), (code, name)        # terminals are never in the static table (§8 2026-07-27)
