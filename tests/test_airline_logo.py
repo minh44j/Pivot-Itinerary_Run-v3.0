@@ -43,7 +43,7 @@ def test_no_network_url_for_the_logo():
     assert "http://" not in _html("SV 1024").split("<body", 1)[1] and "https://" not in _html("SV 1024").split("<body", 1)[1]
 
 
-@pytest.mark.parametrize("no", ["RX 401", "9P 700", "ZZ 123"])
+@pytest.mark.parametrize("no", ["RX 401", "9P 700", "PF 123", "ZZ 123"])
 def test_airline_without_a_checked_logo_shows_its_code(no):
     h = _html(no, "Someone")
     assert 'class="clogo"' not in h
@@ -51,7 +51,7 @@ def test_airline_without_a_checked_logo_shows_its_code(no):
 
 
 def test_wrong_source_logos_are_not_shipped():
-    for code in ("RX", "9P", "IG"):
+    for code in ("RX", "9P", "IG", "PF"):
         assert not (LOGOS / f"{code}.png").exists()
 
 
@@ -69,7 +69,7 @@ def test_carrier_code_reads_all_three_designator_shapes(no, code):
 
 def test_every_logo_is_a_real_png_with_a_sane_shape():
     files = sorted(LOGOS.glob("*.png"))
-    assert len(files) >= 20
+    assert len(files) >= 28
     for f in files:
         b = f.read_bytes()
         assert b[:8] == b"\x89PNG\r\n\x1a\n", f.name
