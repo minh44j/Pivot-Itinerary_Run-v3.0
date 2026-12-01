@@ -56,7 +56,8 @@ def test_wrong_source_logos_are_not_shipped():
     assert not (LOGOS / "IG.png").exists()
 
 
-@pytest.mark.parametrize("no,code", [("RX 401", "RX"), ("9P 700", "9P"), ("PF 123", "PF")])
+@pytest.mark.parametrize("no,code", [("RX 401", "RX"), ("9P 700", "9P"), ("PF 123", "PF"), ("TG 624", "TG"), ("UL 406", "UL"),
+                                     ("PR 659", "PR"), ("SQ 495", "SQ"), ("5J 112", "5J")])
 def test_riyadh_air_fly_jinnah_and_air_sial_have_their_own_logos(no, code):
     assert (LOGOS / f"{code}.png").is_file()
     h = _html(no, "Someone")
@@ -77,7 +78,7 @@ def test_carrier_code_reads_all_three_designator_shapes(no, code):
 
 def test_every_logo_is_a_real_png_with_a_sane_shape():
     files = sorted(LOGOS.glob("*.png"))
-    assert len(files) >= 31
+    assert len(files) >= 60
     for f in files:
         b = f.read_bytes()
         assert b[:8] == b"\x89PNG\r\n\x1a\n", f.name
@@ -137,3 +138,9 @@ def test_owner_corrections_indigo_smaller_gulf_air_and_oman_air_bigger():
     assert area(now["6E"]) < area(plain["6E"]) * 0.75
     assert area(now["GF"]) > area(plain["GF"]) * 1.4
     assert area(now["WY"]) > area(plain["WY"]) * 1.05
+
+
+def test_airlines_with_a_wrong_logo_at_the_source_are_absent():
+    # NA shows North American Airlines and OV the defunct Estonian Air at the download source.
+    for code in ("NA", "OV", "IG"):
+        assert not (LOGOS / f"{code}.png").exists()

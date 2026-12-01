@@ -318,7 +318,9 @@ _LOGO_AREA, _LOGO_MAX_W, _LOGO_MAX_H, _LOGO_MIN_H = 2300.0, 100.0, 32.0, 14.0
 # Gulf Air and Oman Air LOOK smaller than the rest -> bigger. (Judged by how they look, not by pixel size: IndiGo is a heavy
 # bold wordmark, Oman Air a pale thin one.) A scaled logo may be up to 112px wide - the card's middle column is 104px and
 # the 8px gaps beside it are empty.
-_LOGO_SCALE = {"6E": 0.8, "GF": 1.3, "WY": 1.12}
+_LOGO_SCALE = {"6E": 0.8, "GF": 1.3, "WY": 1.12,
+               # very thin wordmarks / a round mark the formula leaves too small (checked on the contact sheet)
+               "AF": 1.12, "VN": 1.12, "JL": 1.2}
 _LOGO_SCALED_MAX_W = 112.0
 
 
