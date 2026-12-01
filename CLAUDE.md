@@ -146,6 +146,14 @@ If a document is ambiguous / not a confirmation / missing PNR or passenger name 
 review, do not produce a PDF**. `qc_check()` gates this (missing PNR / passengers / segments /
 flight-no / airport / time; non-Confirmed status).
 
+**Hand-built itineraries (owner's standing instruction, 2026-12-01, "strict"):** whenever the owner asks for an
+itinerary from a screenshot / passports / typed details, **check the source FIRST and report what is missing, ambiguous or
+unusual BEFORE building** — never silently fill or assume. Typical checks: PNR, names (from passports: surname last as
+printed on the MRZ), ticket numbers (format/length, which passenger each belongs to), seats per passenger, baggage
+(weights stated?), booked-on date, cabin, confirmed vs hold (a fare-search screenshot is not a ticket), flight facts
+cross-checked (weekday vs date, duration vs local times). Build only once the gaps are answered or the owner has said to
+proceed with stated assumptions.
+
 ## 8. What has been polished (recent history)
 
 - **2026-12-01 — Akbar "flight number, airport or time could not be read" on a UK airport (Riyadh Air RUH↔LHR, AS261958860), plus two wrong facts hiding behind it:**
