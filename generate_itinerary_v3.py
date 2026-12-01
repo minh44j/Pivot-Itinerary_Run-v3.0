@@ -314,6 +314,10 @@ def _airline_logo_b64(code: str) -> str:
 # height = sqrt(AREA / aspect), then clamped. Very wide wordmarks end up width-bound (the middle column of the card
 # is 104px wide), compact marks end up height-bound. (Owner: "all logos should be visibly the same size".)
 _LOGO_AREA, _LOGO_MAX_W, _LOGO_MAX_H, _LOGO_MIN_H = 2300.0, 100.0, 32.0, 14.0
+# Per-airline optical corrections on top of the formula (owner, 2026-12-01: IndiGo bigger; Gulf Air and Oman Air smaller).
+# A scaled logo may be up to 112px wide - the card's middle column is 104px, and the 8px gaps beside it are empty.
+_LOGO_SCALE = {"6E": 1.2, "GF": 0.8, "WY": 0.8}
+_LOGO_SCALED_MAX_W = 112.0
 
 
 def _airline_logo_size(code: str):
@@ -332,6 +336,11 @@ def _airline_logo_size(code: str):
     ww = hh * r
     if ww > _LOGO_MAX_W:
         ww, hh = _LOGO_MAX_W, _LOGO_MAX_W / r
+    k = _LOGO_SCALE.get(code, 1.0)
+    if k != 1.0:
+        ww, hh = ww * k, hh * k
+        if ww > _LOGO_SCALED_MAX_W:
+            ww, hh = _LOGO_SCALED_MAX_W, _LOGO_SCALED_MAX_W / r
     return round(ww), round(hh)
 
 
