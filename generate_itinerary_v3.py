@@ -287,6 +287,39 @@ def _font_face_css(subsets=("latin-ext", "latin")) -> str:
     return "".join(out)
 
 
+# ── Airline logos (flight card, centre) ──────────────────────────────────────
+# One trimmed PNG per airline in assets/airlines/<IATA>.png, inlined as base64 (no network at render).
+# An airline WITHOUT a file shows its bold code instead - never a wrong or guessed logo (see the README
+# there: the download source returned the wrong airline for RX and 9P, so those are absent on purpose).
+_AIRLINE_DIR = Path(__file__).parent / "assets" / "airlines"
+_logo_cache: dict = {}
+
+
+def _carrier_code(flight_no: str) -> str:
+    """'SV 774' / '3L-018' / 'XY302' -> 'SV' / '3L' / 'XY' ('' when it does not look like a flight number)."""
+    # An IATA designator always contains a letter (LL, LD, DL) - a bare "774" is not a carrier.
+    m = re.match(r"^\s*((?=[A-Z0-9]?[A-Z])[A-Z0-9]{2})\s*-?\s*\d{1,4}\b", (flight_no or "").upper())
+    return m.group(1) if m else ""
+
+
+def _airline_logo_b64(code: str) -> str:
+    if code not in _logo_cache:
+        p = _AIRLINE_DIR / f"{code}.png"
+        _logo_cache[code] = base64.b64encode(p.read_bytes()).decode() if (code and p.is_file()) else ""
+    return _logo_cache[code]
+
+
+def _airline_mark(flight_no: str) -> str:
+    """The centre mark of a flight card: the airline's logo, else its code, else nothing."""
+    code = _carrier_code(flight_no)
+    if not code:
+        return ""
+    b64 = _airline_logo_b64(code)
+    if b64:
+        return f'<img class="clogo" src="data:image/png;base64,{b64}" alt="{code}">'
+    return f'<span class="ccode">{code}</span>'
+
+
 def _dur(d: str) -> str:
     """'4H 45M' -> '4h 45m' (formatting only; the value is the source's)."""
     m = re.match(r"^\s*(\d+)\s*H\s*(\d+)?\s*M?\s*$", d or "", re.I)
@@ -354,6 +387,10 @@ body{font-family:'Inter',-apple-system,'Helvetica Neue',Arial,sans-serif;color:v
 .mid{align-self:start;margin-top:18px;display:flex;align-items:center;gap:6px}
 .mid i{flex:1;height:0;border-top:1.5px solid var(--gold)}
 .mid span{font-family:'DejaVu Sans',sans-serif;font-size:13px;color:var(--sec);line-height:1}
+.midw{align-self:center;display:flex;flex-direction:column;align-items:center;gap:7px}
+.midw .mid{align-self:auto;margin-top:0;width:100%}
+.clogo{display:block;max-height:22px;max-width:90px;object-fit:contain}
+.ccode{font-weight:700;font-size:12px;letter-spacing:.4px;color:var(--ink)}
 .perf{position:relative;height:0;border-top:1.5px dashed #d4d4da;margin:0 14px}
 .perf::before,.perf::after{content:'';position:absolute;top:-10px;width:10px;height:20px;background:#fff;border:1px solid var(--hair)}
 .perf::before{left:-15px;border-left:none;border-radius:0 20px 20px 0}
@@ -447,6 +484,9 @@ def _flight_card(f: dict, multi: bool = False) -> str:
     dep_ap = f'<div class="ap">{dep_sub}</div>' if dep_sub else ""
     arr_ap = f'<div class="ap">{arr_sub}</div>' if arr_sub else ""
     chip = f'<span class="chip">PNR {f["pnr"]}</span>' if (multi and f.get("pnr")) else ""
+    _plane = '<div class="mid"><i></i><span>&#9992;</span><i></i></div>'
+    _mark = _airline_mark(f.get("flight_no", ""))
+    mid = f'<div class="midw">{_mark}{_plane}</div>' if _mark else _plane
     duration = _dur(f.get("duration", ""))
     tail = _na(f.get("cabin", "N/A")) + (f" &middot; {duration}" if duration else "")
     return f"""
@@ -456,7 +496,7 @@ def _flight_card(f: dict, multi: bool = False) -> str:
     <div class="leg">
       <div class="end"><div class="code">{f.get("dep_iata", "???")}</div><div class="time">{f.get("dep_time", "")}</div>
         <div class="date">{f.get("dep_date", "")}</div><div class="city">{f.get("dep_city", "")}</div>{dep_ap}</div>
-      <div class="mid"><i></i><span>&#9992;</span><i></i></div>
+      {mid}
       <div class="end r"><div class="code">{f.get("arr_iata", "???")}</div><div class="time">{f.get("arr_time", "")}</div>
         <div class="date">{f.get("arr_date", "")}</div><div class="city">{f.get("arr_city", "")}</div>{arr_ap}</div>
     </div>

@@ -86,6 +86,8 @@ the page is smaller than 10px except the footer (8.5px). Chosen by the owner fro
   **boarding-pass card per flight**: carrier line (`SV 774  Operated by Saudi Airline` · `Economy · 4h 45m`),
   codes + times + dates + cities + airport/terminal, a **perforation with side notches** (the signature),
   and a per-passenger table `Passenger | Cabin | Checked | Seat`. **The seat is the boldest figure.**
+  **The airline's logo sits in the CENTRE of the card, above the plane line** (max 22px high / 90px wide, approved 2026-12-01);
+  an airline with no file in `assets/airlines/` shows its bold 2-letter code instead — never a wrong logo.
   A column is omitted entirely when no passenger on that leg has a value. Layovers are a grey pill
   between cards.
 - **Split-carrier bookings:** the header shows the references joined (`B9PS6D / 8XMVR7`) under
@@ -155,6 +157,18 @@ cross-checked (weekday vs date, duration vs local times). Build only once the ga
 proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
+
+- **2026-12-01 — airline logo in the centre of every flight card (owner-approved: asked for logos, chose "C" centre placement from
+  rendered candidates, asked for a smaller size, confirmed "build C at three-quarter"):**
+  Sample candidates were drawn through the real engine first (tile beside the flight number, wide tile, centre). Centre won: the
+  airline sits between the two airport codes above the gold plane line, the carrier line is unchanged. `generate_itinerary_v3`:
+  `_carrier_code()` (LL / LD / DL designators; a bare `774` is not a carrier — a test caught that), `_airline_logo_b64()`
+  (reads `assets/airlines/<IATA>.png`, cached, inlined as base64 so a render needs no network), `_airline_mark()` (logo, else the bold
+  code, else nothing). A flight number that is not recognisable leaves the card byte-for-byte as before. Page counts unchanged on the
+  4-leg Turkish round trip (3 pages) and a 2-passenger one-way (2 pages). **Logos are only added after being checked by eye:** the
+  free download source (`pics.avs.io`, allowed in the cloud environment for this) returned the WRONG airline for `RX` (Riyadh Air ->
+  Regent Airways) and `9P` (Fly Jinnah -> Air Arabia) and a defunct one for `IG`, so those three are absent on purpose and fall back to
+  the code. 24 logos are shipped (see `assets/airlines/README.md`). `tests/test_airline_logo.py`; 396 tests pass.
 
 - **2026-12-01 — Akbar "flight number, airport or time could not be read" on a UK airport (Riyadh Air RUH↔LHR, AS261958860), plus two wrong facts hiding behind it:**
   Diagnosed per §9 on the real PDF pulled from cs@ by message id. (1) **Airport codes.** For a UK airport Akbar prints the AIRPORT NAME and the
