@@ -309,14 +309,41 @@ def _airline_logo_b64(code: str) -> str:
     return _logo_cache[code]
 
 
+# Visually equal logos. One box cannot do it: a wide wordmark (Turkish) and a round mark (Fly Jinnah) at the same
+# max-height look nothing alike. Each logo is sized from its OWN shape so they cover about the same area:
+# height = sqrt(AREA / aspect), then clamped. Very wide wordmarks end up width-bound (the middle column of the card
+# is 104px wide), compact marks end up height-bound. (Owner: "all logos should be visibly the same size".)
+_LOGO_AREA, _LOGO_MAX_W, _LOGO_MAX_H, _LOGO_MIN_H = 2300.0, 100.0, 32.0, 14.0
+
+
+def _airline_logo_size(code: str):
+    """(width, height) in CSS px for this airline's logo, or None when it has no file."""
+    import math
+    import struct
+    raw = _airline_logo_b64(code)
+    if not raw:
+        return None
+    head = base64.b64decode(raw[:48])             # PNG signature + IHDR: width/height at bytes 16..24
+    w, h = struct.unpack(">II", head[16:24])
+    if not w or not h:
+        return None
+    r = w / h
+    hh = min(max(math.sqrt(_LOGO_AREA / r), _LOGO_MIN_H), _LOGO_MAX_H)
+    ww = hh * r
+    if ww > _LOGO_MAX_W:
+        ww, hh = _LOGO_MAX_W, _LOGO_MAX_W / r
+    return round(ww), round(hh)
+
+
 def _airline_mark(flight_no: str) -> str:
     """The centre mark of a flight card: the airline's logo, else its code, else nothing."""
     code = _carrier_code(flight_no)
     if not code:
         return ""
-    b64 = _airline_logo_b64(code)
-    if b64:
-        return f'<img class="clogo" src="data:image/png;base64,{b64}" alt="{code}">'
+    size = _airline_logo_size(code)
+    if size:
+        return (f'<img class="clogo" style="width:{size[0]}px;height:{size[1]}px" '
+                f'src="data:image/png;base64,{_airline_logo_b64(code)}" alt="{code}">')
     return f'<span class="ccode">{code}</span>'
 
 
@@ -389,7 +416,7 @@ body{font-family:'Inter',-apple-system,'Helvetica Neue',Arial,sans-serif;color:v
 .mid span{font-family:'DejaVu Sans',sans-serif;font-size:13px;color:var(--sec);line-height:1}
 .midw{align-self:center;display:flex;flex-direction:column;align-items:center;gap:7px}
 .midw .mid{align-self:auto;margin-top:0;width:100%}
-.clogo{display:block;max-height:22px;max-width:90px;object-fit:contain}
+.clogo{display:block;object-fit:contain}
 .ccode{font-weight:700;font-size:12px;letter-spacing:.4px;color:var(--ink)}
 .perf{position:relative;height:0;border-top:1.5px dashed #d4d4da;margin:0 14px}
 .perf::before,.perf::after{content:'';position:absolute;top:-10px;width:10px;height:20px;background:#fff;border:1px solid var(--hair)}

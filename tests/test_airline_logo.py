@@ -34,7 +34,7 @@ def _html(flight_no, airline="Saudia"):
 
 def test_logo_is_inlined_in_the_centre_of_the_card():
     h = _html("SV 1024")
-    assert 'class="midw"' in h and 'class="clogo" src="data:image/png;base64,' in h
+    assert 'class="midw"' in h and 'class="clogo"' in h and 'src="data:image/png;base64,' in h
     # centre = inside the leg, between the two airport blocks, above the plane line
     assert h.index('class="end"') < h.index('class="clogo"') < h.index('class="mid"') < h.index('class="end r"')
 
@@ -100,3 +100,24 @@ def test_each_card_in_a_multi_carrier_trip_gets_its_own_logo():
     d["segments"][0]["flights"] += d2["segments"][0]["flights"]
     h = G.build_html(d)
     assert h.count('class="clogo"') == 2
+
+
+def test_logos_are_visually_the_same_size():
+    """Each logo is sized from its own shape (area ~ constant), inside the 104px middle column of the card."""
+    sizes = {f.stem: G._airline_logo_size(f.stem) for f in LOGOS.glob("*.png")}
+    assert all(sizes.values())
+    for code, (w, h) in sizes.items():
+        assert w <= 100 and 14 <= h <= 32, (code, w, h)
+    areas = [w * h for w, h in sizes.values()]
+    assert min(areas) >= 1100 and max(areas) <= 2900, (min(areas), max(areas))
+    # a wide wordmark and a round mark are NOT given the same height (that was the problem with one box)
+    assert sizes["TK"][1] < sizes["9P"][1]
+
+
+def test_riyadh_air_is_bigger_than_the_first_three_quarter_size():
+    w, h = G._airline_logo_size("RX")
+    assert h >= 26 and w >= 76            # the earlier single-box rule gave it 22px high / 64px wide
+
+
+def test_no_logo_means_no_size():
+    assert G._airline_logo_size("ZZ") is None
