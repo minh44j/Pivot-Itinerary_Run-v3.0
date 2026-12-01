@@ -86,7 +86,7 @@ the page is smaller than 10px except the footer (8.5px). Chosen by the owner fro
   **boarding-pass card per flight**: carrier line (`SV 774  Operated by Saudi Airline` · `Economy · 4h 45m`),
   codes + times + dates + cities + airport/terminal, a **perforation with side notches** (the signature),
   and a per-passenger table `Passenger | Cabin | Checked | Seat`. **The seat is the boldest figure.**
-  **The airline's logo sits in the CENTRE of the card, above the plane line** (max 22px high / 90px wide, approved 2026-12-01);
+  **The airline's logo sits in the CENTRE of the card, above the plane line** (each logo sized from its OWN shape so they look the same size: area ~2300px², max 100px wide / 32px high — owner asked for "visibly same size", 2026-12-01);
   an airline with no file in `assets/airlines/` shows its bold 2-letter code instead — never a wrong logo.
   A column is omitted entirely when no passenger on that leg has a value. Layovers are a grey pill
   between cards.
@@ -170,7 +170,7 @@ proceed with stated assumptions.
   Regent Airways), `9P` (Fly Jinnah -> Air Arabia), `PF` (Air Sial -> the defunct Primera Air) and a defunct one for `IG`. So `RX` is the
   owner's own Riyadh Air file, and `PF` / `9P` were extracted from the logos printed inside our own Akbar ticket PDFs (genuine Air Sial /
   Fly Jinnah bookings found in cs@); `IG` stays absent. 31 logos ship (see `assets/airlines/README.md`); a scan of the cs@ mailbox
-  (200 days) found the airlines actually booked and every one of them now has a logo. Any airline without a file still shows its bold code. `tests/test_airline_logo.py`; 398 tests pass.
+  (200 days) found the airlines actually booked and every one of them now has a logo. Any airline without a file still shows its bold code. **Sizing:** a single max-height/max-width box made wide wordmarks look tiny next to round marks (and Riyadh Air small), so `_airline_logo_size()` reads each PNG's shape and sets `height = sqrt(2300 / aspect)` clamped to 14-32px, width-capped at 100px (the card's middle column is 104px) — a wide wordmark ends up width-bound, a compact mark height-bound; Riyadh Air went from 64x22 to 82x28. `tests/test_airline_logo.py`; 401 tests pass.
 
 - **2026-12-01 — Akbar "flight number, airport or time could not be read" on a UK airport (Riyadh Air RUH↔LHR, AS261958860), plus two wrong facts hiding behind it:**
   Diagnosed per §9 on the real PDF pulled from cs@ by message id. (1) **Airport codes.** For a UK airport Akbar prints the AIRPORT NAME and the
