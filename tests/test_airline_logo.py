@@ -1,0 +1,94 @@
+"""
+Airline logo in the CENTRE of each flight card (owner-approved 2026-12-01, "build C at three-quarter size").
+
+Rules under test: the logo comes from assets/airlines/<IATA>.png, inlined (no network at render); an airline
+without a file shows its bold code, never a wrong logo; RX and 9P are absent on purpose (the download source
+returned the wrong airline for both); a flight number that is not recognisable leaves the card exactly as before.
+"""
+import pathlib
+import struct
+
+import pytest
+
+import extractors as E
+import generate_itinerary_v3 as G
+
+LOGOS = pathlib.Path(G.__file__).parent / "assets" / "airlines"
+
+
+def _data(flight_no, airline="Saudia"):
+    p = {"name": "Test Passenger", "cabin_bag": "7kg", "checked_bag": "23kg", "seat": "23A"}
+    return E._finalize({
+        "portal": "Manual", "pnr": "TEST12", "booked_on": "01 Dec 2026", "status": "Confirmed",
+        "passengers": [{**p, "ticket_no": "072-6546480000"}],
+        "flights": [{"flight_no": flight_no, "airline": airline, "dep_iata": "RUH", "arr_iata": "JED",
+                     "dep_city": "Riyadh", "arr_city": "Jeddah", "dep_airport": "", "arr_airport": "",
+                     "terminal": "", "arr_terminal": "", "dep_time": "08:00", "dep_date": "07 Dec 2026",
+                     "arr_time": "09:50", "arr_date": "07 Dec 2026", "cabin": "Economy", "duration": "1h 50m",
+                     "pax": [dict(p)]}]})
+
+
+def _html(flight_no, airline="Saudia"):
+    return G.build_html(_data(flight_no, airline))
+
+
+def test_logo_is_inlined_in_the_centre_of_the_card():
+    h = _html("SV 1024")
+    assert 'class="midw"' in h and 'class="clogo" src="data:image/png;base64,' in h
+    # centre = inside the leg, between the two airport blocks, above the plane line
+    assert h.index('class="end"') < h.index('class="clogo"') < h.index('class="mid"') < h.index('class="end r"')
+
+
+def test_no_network_url_for_the_logo():
+    assert "http://" not in _html("SV 1024").split("<body", 1)[1] and "https://" not in _html("SV 1024").split("<body", 1)[1]
+
+
+@pytest.mark.parametrize("no", ["RX 401", "9P 700", "ZZ 123"])
+def test_airline_without_a_checked_logo_shows_its_code(no):
+    h = _html(no, "Someone")
+    assert 'class="clogo"' not in h
+    assert f'<span class="ccode">{no.split()[0]}</span>' in h
+
+
+def test_wrong_source_logos_are_not_shipped():
+    for code in ("RX", "9P", "IG"):
+        assert not (LOGOS / f"{code}.png").exists()
+
+
+@pytest.mark.parametrize("no", ["", "N/A", "Not specified", "774"])
+def test_unrecognisable_flight_number_leaves_the_card_unchanged(no):
+    h = _html(no)
+    assert 'class="midw"' not in h and 'class="clogo"' not in h and 'class="ccode"' not in h
+    assert '<div class="mid"><i></i><span>&#9992;</span><i></i></div>' in h
+
+
+@pytest.mark.parametrize("no,code", [("SV 1024", "SV"), ("3L-018", "3L"), ("XY302", "XY"), ("g9 148", "G9"), ("6E 85", "6E")])
+def test_carrier_code_reads_all_three_designator_shapes(no, code):
+    assert G._carrier_code(no) == code
+
+
+def test_every_logo_is_a_real_png_with_a_sane_shape():
+    files = sorted(LOGOS.glob("*.png"))
+    assert len(files) >= 20
+    for f in files:
+        b = f.read_bytes()
+        assert b[:8] == b"\x89PNG\r\n\x1a\n", f.name
+        w, h = struct.unpack(">II", b[16:24])
+        assert w > 20 and h > 10 and w / h < 12, (f.name, w, h)     # trimmed: nothing is a 256x256 square canvas
+        assert len(f.stem) == 2 and f.stem == f.stem.upper(), f.name
+
+
+def test_air_arabia_abu_dhabi_uses_the_air_arabia_brand():
+    assert (LOGOS / "3L.png").read_bytes() == (LOGOS / "G9.png").read_bytes()
+
+
+def test_no_box_shadow_introduced():
+    assert "box-shadow" not in _html("SV 1024").replace("no box-shadow", "")
+
+
+def test_each_card_in_a_multi_carrier_trip_gets_its_own_logo():
+    d = _data("SV 1024")
+    d2 = _data("3L 018", "Air Arabia Abu Dhabi")
+    d["segments"][0]["flights"] += d2["segments"][0]["flights"]
+    h = G.build_html(d)
+    assert h.count('class="clogo"') == 2
