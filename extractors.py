@@ -566,6 +566,22 @@ def _akbar_airline(detail):
     if _cont and val:
         val = f"{val} {_cont.group(1)}"
     val = re.sub(r"\s+", " ", val).strip(" .-")
+    # The From column's AIRPORT NAME can sit between the carrier and "Airport":
+    # real booking AS261958860 (return leg) renders
+    #     Operated by:Riyadh Heathrow Airport , Fri, 22 Jan 27 ...
+    #     Air
+    # which cuts to "Riyadh Heathrow" and re-joins to "Riyadh Heathrow Air" - a
+    # carrier that does not exist. The fare block states the carrier on its own
+    # ("Riyadh Air Adult 7 Kg Cabin Bag"). Prefer that spelling, but ONLY when it
+    # starts with the same word as what we parsed and the parsed value has extra
+    # words the fare block does not, so a differently-worded carrier is never
+    # overwritten and nothing is invented.
+    _fm = re.search(r"Travel\s*Class[^\n]*\n\s*([A-Za-z][A-Za-z .'&-]{2,30}?)\s+(?:Adult|Child|Infant)\b", detail)
+    if _fm and val:
+        _fare = re.sub(r"\s+", " ", _fm.group(1)).strip(" .-")
+        _fw, _vw = _fare.lower().split(), val.lower().split()
+        if len(_fw) >= 2 and _fw[0] == _vw[0] and set(_vw) - set(_fw):
+            val = _fare
     # An airline name is at most a few words; anything longer means the column
     # bled and the tail is not part of the carrier's name.
     return " ".join(val.split()[:4])
@@ -723,8 +739,12 @@ def extract_akbar(pdf_text, ctx=None):
         raise ValueError("Akbar source document not found / unreadable")
     t = pdf_text
     d = {"portal": "Akbar Travels"}
-    d["pnr"] = _m(t, r"Airline\s*Ref\s*:?\s*([A-Z0-9]{5,7})")
-    d["crs_ref"] = _m(t, r"CRS\s*Ref\s*:?\s*([A-Z0-9]{5,7})")
+    # Riyadh Air prints a 13-character locator ("RX1223C7Z6A2W", real booking
+    # AS261958860). The old {5,7} cap SILENTLY kept only the first seven characters
+    # ("RX1223C") - a wrong reference on a client document (§7), and the per-segment
+    # `\b` match below failed so each flight lost its own reference too.
+    d["pnr"] = _m(t, r"Airline\s*Ref\s*:?\s*([A-Z0-9]{5,13})\b")
+    d["crs_ref"] = _m(t, r"CRS\s*Ref\s*:?\s*([A-Z0-9]{5,13})\b")
     # booking_ref + booked_on from the data row "<ref> 06 June 2026 CONFIRMED"
     mo = re.search(r"\b([A-Z]{2}\s?\d{6,})\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})\s+CONFIRMED", t, re.I)
     d["booking_ref"] = (re.sub(r"\s+", " ", mo.group(1)).strip() if mo else _m(t, r"Ref\.?\s*No\s*:?\s*([A-Z0-9]+)"))
@@ -865,6 +885,71 @@ def extract_akbar(pdf_text, ctx=None):
                 return dc, line[len(dc):].strip().lower()
         return None, None
 
+    def _airport_phrase_city(phrase):
+        """'london heathrow airport , gb' -> 'london' (registered so the card shows a city)."""
+        first = re.sub(r"[^a-z'\-]+", " ", phrase.lower()).split()
+        if not first:
+            return None
+        k = first[0]
+        city2disp.setdefault(k, k.title())
+        return k
+
+    def _iata_from_codes(prev_lines, detail, dep_iata, arr_iata, dep_c, arr_c):
+        """Fill a missing airport code from the segment's own [IATA] tokens.
+
+        Real booking AS261958860 (RUH-LHR-RUH, Riyadh Air). For a UK airport Akbar
+        prints the AIRPORT NAME and the COUNTRY where every other city has a city
+        name: the route header reads "ONWARD Riyadh LONDON HEATHROW AIRPORT , GB"
+        and the table cell "GB [LHR]". So "london heathrow airport , gb" is never a
+        key in city2iata (only "gb" is), the outbound leg lost its arrival code and
+        the return, whose header STARTS with the unknown name, lost both.
+
+        The segment's table holds exactly two codes. When one side of the route
+        header is a known city, that side's code is known, and the other code in the
+        table is the other side - no guessing between two possible readings. More
+        or fewer than two distinct codes, or no known side, change nothing (the
+        caller then lets qc_check() flag the leg for a person, as before).
+        """
+        body = re.split(r"(?m)^\s*(?:ONWARD|RETURN|TRIP\s*\d+)\b", detail)[0]
+        codes = list(dict.fromkeys(re.findall(r"\[([A-Z]{3})\]", body)))
+        if len(codes) != 2:
+            return dep_iata, arr_iata, dep_c, arr_c
+        hdr = ""
+        for ln in reversed(prev_lines[-6:]):
+            mo = re.match(r"\s*(?:ONWARD|RETURN|TRIP\s*\d+)\s+(.*)$", ln, re.I)
+            if mo:
+                hdr = mo.group(1).strip().lower()
+                break
+        if not hdr:
+            return dep_iata, arr_iata, dep_c, arr_c
+        hdr_t = hdr.rstrip(" ,.")
+        dep_key = next((k for k in known if hdr.startswith(k)), None)
+        arr_key = next((k for k in known if hdr_t.endswith(k)), None)
+        # Resolve a side only from a city the document itself named. A code that
+        # would make both sides the same airport is never accepted.
+        if not dep_iata and dep_key:
+            dep_iata, dep_c = city2iata[dep_key], dep_key
+        if not arr_iata and arr_key and city2iata[arr_key] != dep_iata:
+            arr_iata, arr_c = city2iata[arr_key], arr_key
+        if dep_iata and not arr_iata:
+            other = [c for c in codes if c != dep_iata]
+            if len(other) == 1:
+                arr_iata = other[0]
+                arr_c = _airport_phrase_city(hdr[len(dep_key or ""):]) if dep_key else arr_c
+        elif arr_iata and not dep_iata:
+            other = [c for c in codes if c != arr_iata]
+            if len(other) == 1:
+                dep_iata = other[0]
+                dep_c = (_airport_phrase_city(hdr_t[:len(hdr_t) - len(arr_key)])
+                         if arr_key else dep_c)
+        # A two-letter "city" is a country code ("GB"), not a place a traveller
+        # would recognise: name the city from the airport phrase instead.
+        if arr_c and len(arr_c) <= 2 and dep_key:
+            arr_c = _airport_phrase_city(hdr[len(dep_key):]) or arr_c
+        if dep_c and len(dep_c) <= 2 and arr_key:
+            dep_c = _airport_phrase_city(hdr_t[:len(hdr_t) - len(arr_key)]) or dep_c
+        return dep_iata, arr_iata, dep_c, arr_c
+
     dir_bags = _akbar_direction_bags(t)
 
     def _direction(prev_lines):
@@ -977,6 +1062,9 @@ def extract_akbar(pdf_text, ctx=None):
         dm = (re.search(r"\((\d{1,2})h:?(\d{2})m\)", detail, re.I)
               or re.search(r"(\d+)\s*hrs?\s*(\d+)\s*min", detail, re.I))
         dep_iata, arr_iata = city2iata.get(dep_c, ""), city2iata.get(arr_c, "")
+        if not (dep_iata and arr_iata):
+            dep_iata, arr_iata, dep_c, arr_c = _iata_from_codes(
+                prev_lines, detail, dep_iata, arr_iata, dep_c, arr_c)
         # Per-segment airline reference. It is the value we just split on, so it
         # sits at the very start of this segment's detail text. On a normal
         # booking every segment repeats the SAME ref; on a split-carrier booking
@@ -984,7 +1072,7 @@ def extract_akbar(pdf_text, ctx=None):
         # booking AS261347760: Flyadeal B9PS6D out, Saudia 8XMVR7 back. The
         # return ref used to appear nowhere on the client document, so the
         # traveller could not check in for their own return leg.
-        _rm = re.match(r"\s*([A-Z0-9]{5,7})\b", detail)
+        _rm = re.match(r"\s*([A-Z0-9]{5,13})\b", detail)
         seg_ref = _rm.group(1) if _rm else ""
         # Per-DIRECTION baggage, from the traveller block belonging to THIS
         # direction. On a split-carrier booking the two airlines allow different

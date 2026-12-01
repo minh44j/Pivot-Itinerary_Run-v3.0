@@ -148,6 +148,19 @@ flight-no / airport / time; non-Confirmed status).
 
 ## 8. What has been polished (recent history)
 
+- **2026-12-01 — Akbar "flight number, airport or time could not be read" on a UK airport (Riyadh Air RUH↔LHR, AS261958860), plus two wrong facts hiding behind it:**
+  Diagnosed per §9 on the real PDF pulled from cs@ by message id. (1) **Airport codes.** For a UK airport Akbar prints the AIRPORT NAME and the
+  COUNTRY where other cities carry a city name — header `ONWARD Riyadh LONDON HEATHROW AIRPORT , GB`, cell `GB [LHR]` — so `city2iata` (keyed by the
+  text before `[IATA]`) had `gb`, never the header's name; the outbound lost its arrival code and the return, whose header STARTS with the unknown
+  name, lost both. On the return the table also lists `RUH` before `LHR`, so reading codes in text order would have SWAPPED them. New
+  `_iata_from_codes`: when a segment's table holds exactly two distinct codes and one side of the header is a known city, the other code is the
+  other side; anything else changes nothing and still flags. A two-letter "city" (`GB`) is replaced by the first word of the airport phrase
+  (`London`). (2) **The airline locator was truncated to 7 characters** (`{5,7}` cap): Riyadh Air prints 13 (`RX1223C7Z6A2W`) and the document
+  would have shown `RX1223C` — a wrong reference (§7); also the per-segment `\b` match failed. Caps are now `{5,13}` with a word boundary.
+  (3) **Carrier `Riyadh Heathrow Air`** (the From column's airport name bled into `Operated by:`): `_akbar_airline` now prefers the fare block's own
+  spelling (`Riyadh Air Adult …`) but only when it starts with the same word and the parsed value has extra words. Zero-PII fixture
+  `akbar_uk_airport_13char_ref.txt` + `test_akbar_uk_airport.py`; 377 tests pass. The flagged booking is retried by the next poll once this is on `main`.
+
 - **2026-10-31 (later) — manual itinerary SHEET (type a ticket into a Google Sheet → BUILD NOW → PDF), so a person can
   issue a rare partner ticket without Claude (`manual_sheet.py`, `tools/build_manual_sheet.py`, `manual_form/`):**
   Owner: "our ticketing executive could do that without need of me or Claude" — then, when a Google Form
