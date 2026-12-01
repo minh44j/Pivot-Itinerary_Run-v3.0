@@ -43,7 +43,7 @@ def test_no_network_url_for_the_logo():
     assert "http://" not in _html("SV 1024").split("<body", 1)[1] and "https://" not in _html("SV 1024").split("<body", 1)[1]
 
 
-@pytest.mark.parametrize("no", ["RX 401", "9P 700", "PF 123", "ZZ 123"])
+@pytest.mark.parametrize("no", ["ZZ 123", "Q9 100"])
 def test_airline_without_a_checked_logo_shows_its_code(no):
     h = _html(no, "Someone")
     assert 'class="clogo"' not in h
@@ -51,8 +51,16 @@ def test_airline_without_a_checked_logo_shows_its_code(no):
 
 
 def test_wrong_source_logos_are_not_shipped():
-    for code in ("RX", "9P", "IG", "PF"):
-        assert not (LOGOS / f"{code}.png").exists()
+    # IG: the download source returns the defunct Meridiana. (RX, 9P and PF were wrong there too, and are
+    # now supplied from the owner's own Riyadh Air file and from the logos printed on our Akbar tickets.)
+    assert not (LOGOS / "IG.png").exists()
+
+
+@pytest.mark.parametrize("no,code", [("RX 401", "RX"), ("9P 700", "9P"), ("PF 123", "PF")])
+def test_riyadh_air_fly_jinnah_and_air_sial_have_their_own_logos(no, code):
+    assert (LOGOS / f"{code}.png").is_file()
+    h = _html(no, "Someone")
+    assert 'class="clogo"' in h and f'alt="{code}"' in h and 'class="ccode"' not in h
 
 
 @pytest.mark.parametrize("no", ["", "N/A", "Not specified", "774"])
@@ -69,7 +77,7 @@ def test_carrier_code_reads_all_three_designator_shapes(no, code):
 
 def test_every_logo_is_a_real_png_with_a_sane_shape():
     files = sorted(LOGOS.glob("*.png"))
-    assert len(files) >= 28
+    assert len(files) >= 31
     for f in files:
         b = f.read_bytes()
         assert b[:8] == b"\x89PNG\r\n\x1a\n", f.name

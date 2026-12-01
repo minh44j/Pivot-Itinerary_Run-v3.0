@@ -166,10 +166,11 @@ proceed with stated assumptions.
   (reads `assets/airlines/<IATA>.png`, cached, inlined as base64 so a render needs no network), `_airline_mark()` (logo, else the bold
   code, else nothing). A flight number that is not recognisable leaves the card byte-for-byte as before. Page counts unchanged on the
   4-leg Turkish round trip (3 pages) and a 2-passenger one-way (2 pages). **Logos are only added after being checked by eye:** the
-  free download source (`pics.avs.io`, allowed in the cloud environment for this) returned the WRONG airline for `RX` (Riyadh Air ->
-  Regent Airways), `9P` (Fly Jinnah -> Air Arabia), `PF` (Air Sial -> the defunct Primera Air) and a defunct one for `IG`, so those
-  four are absent on purpose and fall back to the code. 28 logos are shipped (see `assets/airlines/README.md`); a scan of the cs@ mailbox
-  (200 days) found the airlines actually booked, and only RX, 9P and PF (need the airlines' own brand files) are missing from them. `tests/test_airline_logo.py`; 397 tests pass.
+  free bulk source (`pics.avs.io`, allowed in the cloud environment for this) returned the WRONG airline for `RX` (Riyadh Air ->
+  Regent Airways), `9P` (Fly Jinnah -> Air Arabia), `PF` (Air Sial -> the defunct Primera Air) and a defunct one for `IG`. So `RX` is the
+  owner's own Riyadh Air file, and `PF` / `9P` were extracted from the logos printed inside our own Akbar ticket PDFs (genuine Air Sial /
+  Fly Jinnah bookings found in cs@); `IG` stays absent. 31 logos ship (see `assets/airlines/README.md`); a scan of the cs@ mailbox
+  (200 days) found the airlines actually booked and every one of them now has a logo. Any airline without a file still shows its bold code. `tests/test_airline_logo.py`; 398 tests pass.
 
 - **2026-12-01 — Akbar "flight number, airport or time could not be read" on a UK airport (Riyadh Air RUH↔LHR, AS261958860), plus two wrong facts hiding behind it:**
   Diagnosed per §9 on the real PDF pulled from cs@ by message id. (1) **Airport codes.** For a UK airport Akbar prints the AIRPORT NAME and the
