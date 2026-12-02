@@ -65,6 +65,7 @@ def run():
                         continue          # Drive fallback: skip rather than re-fetch
                     if words:
                         ctx["terminals"] = E.akbar_terminals_from_words(words)
+                        ctx["codes"] = E.akbar_codes_from_words(words)
                 else:
                     src = M._plain_body(msg)
                 if not src:

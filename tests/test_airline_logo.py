@@ -169,3 +169,33 @@ def test_airport_name_table_is_clean():
         assert len(code) == 3 and code == code.upper(), code
         assert name.strip() == name and len(name) > 6, (code, name)
         assert "terminal" not in name.lower(), (code, name)        # terminals are never in the static table (§8 2026-07-27)
+
+
+# --- the confirmation e-mail lists logo / airport-name gaps before anyone forwards the PDF ----------------------------
+import email_templates as T
+
+
+def _fl(no, dep, arr, dep_airport="", arr_airport=""):
+    return {"flight_no": no, "dep_iata": dep, "arr_iata": arr, "dep_airport": dep_airport, "arr_airport": arr_airport}
+
+
+def test_no_gaps_for_a_fully_covered_booking():
+    d = {"segments": [{"flights": [_fl("SV 1024", "RUH", "JED"), _fl("TG 624", "BKK", "MNL")]}]}
+    assert T.coverage_gaps(d) == []
+
+
+def test_missing_logo_and_airport_name_are_reported():
+    d = {"segments": [{"flights": [_fl("ZZ 100", "RUH", "QQQ")]}]}
+    gaps = T.coverage_gaps(d)
+    assert any("No airline logo yet for ZZ" in g for g in gaps)
+    assert any("No airport name yet for QQQ" in g for g in gaps)
+
+
+def test_an_airport_name_stated_by_the_source_is_not_a_gap():
+    d = {"segments": [{"flights": [_fl("SV 1", "RUH", "QQQ", arr_airport="Some Stated Airport")]}]}
+    assert not any("airport name" in g for g in T.coverage_gaps(d))
+
+
+def test_gaps_appear_in_the_worth_a_look_points():
+    d = {"segments": [{"flights": [_fl("ZZ 100", "RUH", "JED")]}], "passengers": [{"ticket_no": "1"}], "booked_on": "01 Dec 2026"}
+    assert any("No airline logo yet for ZZ" in p for p in T.attention_points(d))
