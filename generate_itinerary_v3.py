@@ -21,14 +21,19 @@ from datetime import datetime
 
 # ── Logo ──────────────────────────────────────────────────────────────────────
 def _logo_b64(project_dir: str = None) -> str:
+    # The brand logo is a 1750x1750 master (1.1 MB) shown at ~25px. Embedding it made every PDF ~1.5 MB, so the
+    # print documents use a 256px copy (~40 KB, still sharp at any print size) and fall back to the master.
+    # logo.png stays untouched as the master file.
     candidates = []
     if project_dir:
         candidates += [
+            Path(project_dir) / "assets" / "logo_256.png",
             Path(project_dir) / "logo.png",
             Path(project_dir) / "Claude Pivot Logo.png",
             Path(project_dir) / "pivot_logo.png",
         ]
     candidates += [
+        Path(__file__).parent / "assets" / "logo_256.png",
         Path(__file__).parent / "logo.png",
         Path(__file__).parent / "Claude Pivot Logo.png",
         Path(__file__).parent / "pivot_logo.png",
