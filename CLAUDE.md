@@ -158,6 +158,27 @@ proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
 
+- **2026-12-02 (later) — Akbar flag on a 6-flight Gulf Air / American ticket (AS261969749, DFW-FRA-BAH-RUH, RUH-BAH-JFK-DFW): airports now read by COLUMN POSITION, plus a regression net:**
+  The manual-review alert said "a flight number, airport or time could not be read". Diagnosed per §9 on the real PDF; run through the code as it was
+  BEFORE any of the day's changes and as it was just before this fix — identical failure, so it was a layout the parser had never met, not a
+  regression. Three causes. (1) **US cities are written "New York, NY" / "Dallas, TX"**: the city->IATA map is keyed on the text before `[IATA]`
+  and the comma broke it, so the route header found nothing. Worse, `_split_cities` then kept scanning BACKWARDS through the previous flight's table
+  and matched a body line starting "Bahrain International Airport", silently printing **BAH as the departure of a JFK flight** (only the empty arrival
+  tripped QC). Now the scan stops at the previous table's "Layover Time" line. (2) The 2nd/3rd flight of a direction has a bare "<from> <to>" header with
+  no ONWARD/RETURN word, so `_iata_from_codes` (added earlier today) never ran for it; it now reads that header too. (3) **New: `akbar_codes_from_words()`** —
+  the `[IATA]` tokens are attributed by X-position (left of the midpoint between the "From"/"To" column headers = departure, right = arrival), exactly like
+  terminals; `ctx["codes"]` is passed by `main.py`, `tools/manual_issue.py`, `tools/sweep_overnight.py`. It overrides the header lookup only when both
+  sides are unambiguous AND differ, and only when there is exactly one From/To table per "Airline Ref :" segment; no word boxes (every `.txt` fixture, the Drive
+  fallback) -> no change at all. Carrier names: `AMERICAN USA` -> `American Airlines` and `Gulf Air Germany` -> `Gulf Air` — a country glued onto the carrier
+  is stripped only where a bleed lands (before a comma that ends the line, or before a ", <weekday>, <date>" cell) and never when it would leave only "Air"
+  (so Air France / Air China / Air Canada keep their country); a suffix "AIRLINES" two lines down is re-joined; all-caps names are title-cased; the fare
+  block's own spelling is used when the carrier sits alone on its line. "TX" is no longer shown as a city. **Replay of all 9 real tickets, old vs new: 0 fields
+  changed on the 8 that already worked**; only the failing one changed (and is now a correct Round Trip). The flight CODE decides the logo, so American-operated
+  GF 6670 / GF 4112 show Gulf Air's logo under "Operated by American Airlines". 41 more airports added to `AIRPORT_NAMES` (147): DFW and JFK printed only
+  "Terminal n", the Manila problem again — now the major US, Canadian, Australian and European airports. **New safeguard:** the confirmation e-mail's "Worth a look"
+  box now lists any airline without a logo and any airport without a name (`email_templates.coverage_gaps`), so a gap is seen BEFORE the PDF is forwarded.
+  `tests/test_akbar_real_layouts.py` + `tests/fixtures/real_akbar/` (532 KB); 450 tests pass.
+
 - **2026-12-02 — PDFs are ~4x lighter (logo embedded at 256px, not 1750px):**
   Owner asked what an itinerary weighs. Measured on real PDFs: **~1.5 MB each** (7CTIDZ 1.49 MB), and of that the brand logo alone was
   **1.1 MB** — `logo.png` is 1750x1750 but is drawn at ~25px in a 42px tile, and Chromium embeds the whole image. Everything else (text,
@@ -980,6 +1001,14 @@ the PDF's pdfplumber text). Airline IATA codes come in three shapes: LL (SV, TK,
 DL (9P, 6E) — any flight-no regex must handle all three. Use the `_IATA_DESIG` constant
 (`(?:[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])`); the old `[0-9]?[A-Z]{1,2}` silently drops the LD
 (letter-then-digit) shape (Flyadeal F3 flag, 2026-07-21).
+
+**Regression net (2026-12-02) — a fix for one ticket must not change another.** Every real Akbar ticket that flagged or needed a
+parser fix is kept in `tests/fixtures/real_akbar/` as a scrubbed JSON fixture (the PDF's text AND word boxes; names, ticket numbers and
+references replaced) with its verified output pinned; `tests/test_akbar_real_layouts.py` replays all of them on every change (9 tickets
+today: Riyadh Air London, UL+TG Manila, 2 x Air Sial, 3 x Fly Jinnah, flynas, Gulf Air 6-leg). **When a new real ticket flags:** (1) pull
+the PDF from cs@ by message id, (2) run it through the old code AND the fixed code, (3) add it as a fixture (scrub identifiers; check
+`grep` for the passenger name / PNR / ticket no. finds nothing), (4) pin its output, (5) only then fix the parser. Before pushing a
+parser change, replay the previous real tickets old-vs-new and confirm **zero fields changed** on every ticket that already worked.
 
 ## 10. Rendering
 

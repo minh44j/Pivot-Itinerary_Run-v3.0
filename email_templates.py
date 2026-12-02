@@ -18,7 +18,7 @@ from datetime import timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 import extractors
-from generate_itinerary_v3 import booking_refs, COMPANY_WEBSITE, _weekday_date
+from generate_itinerary_v3 import booking_refs, COMPANY_WEBSITE, _weekday_date, _carrier_code, _airline_logo_b64
 
 # ── tokens (same as the itinerary) ──────────────────────────────────────────────
 INK, SLATE, HAIR, GRP = "#1d1d1f", "#5b6470", "#e3e3e8", "#f5f5f7"
@@ -172,6 +172,32 @@ def attention_points(data):
     for p in data.get("passengers", []):
         if not (p.get("ticket_no") or "").strip():
             out.append(f"No ticket number for {p.get('name') or 'a passenger'}.")
+    out.extend(coverage_gaps(data))
+    return out
+
+
+def coverage_gaps(data):
+    """Airlines and airports the PDF could not dress up, so a person hears about it BEFORE forwarding (2026-12-02):
+    a flight whose carrier has no file in assets/airlines/ shows its bold code instead of a logo, and an airport that is
+    in neither the source nor extractors.AIRPORT_NAMES shows no airport name (Manila and Dallas once printed only
+    "Terminal 3"). Reported, never filled in."""
+    flights = [f for s in data.get("segments", []) for f in (s.get("flights") or [])]
+    no_logo, no_name = [], []
+    for f in flights:
+        code = _carrier_code(f.get("flight_no", ""))
+        if code and not _airline_logo_b64(code) and code not in no_logo:
+            no_logo.append(code)
+        for side in ("dep", "arr"):
+            iata = (f.get(f"{side}_iata") or "").strip()
+            if iata and not (f.get(f"{side}_airport") or "").strip() and iata not in extractors.AIRPORT_NAMES and iata not in no_name:
+                no_name.append(iata)
+    out = []
+    if no_logo:
+        out.append("No airline logo yet for " + ", ".join(no_logo) + " — the flight card shows the airline code instead. "
+                   "Tell the assistant which airline it is and it will be added.")
+    if no_name:
+        out.append("No airport name yet for " + ", ".join(no_name) + " — the card shows the city only. "
+                   "Tell the assistant and it will be added.")
     return out
 
 

@@ -1050,6 +1050,7 @@ def main():
                         words = []                     # Drive fallback has no boxes -> blank
                     if words:
                         ctx["terminals"] = extractors.akbar_terminals_from_words(words)
+                        ctx["codes"] = extractors.akbar_codes_from_words(words)
                 else:
                     src = _plain_body(msg)
 

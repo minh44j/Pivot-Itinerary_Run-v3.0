@@ -73,6 +73,7 @@ def test_a_clean_booking_has_nothing_to_look_at():
             for k in ("dep_iata", "arr_iata"):
                 if f[k] == "COK":
                     f[k] = "DXB"                     # no India arrival -> no Air Suvidha note
+            f["flight_no"] = "SV 774"                # a real carrier with a logo (the sample's "XX" is a made-up airline)
     assert E.india_arrival(d) is False
     assert T.attention_points(d) == []
     assert "Worth a look" not in T.confirmation_html(d, "", None)

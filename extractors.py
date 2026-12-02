@@ -504,6 +504,35 @@ _COUNTRY_TAIL = re.compile(
     r"Indonesia|Malaysia|Azerbaijan|Georgia|Ethiopia|Kenya|Morocco|Tunisia)\s*$", re.I)
 
 
+# Countries the From/To columns print ("Germany,", "USA,") that can bleed onto the end of the carrier cell, in addition to
+# _COUNTRY_TAIL (the Gulf/South-Asia set). Real booking AS261969749 printed "AMERICAN USA," and "Gulf Air Germany, Mon, 14 Dec 26".
+# A country is stripped only when it sits where the From-cell's country line lands: directly before a comma that ends the
+# line, or before a ", <weekday>, <date>" cell - and never when that would leave only a generic word, so "Air France",
+# "Air China" and "Air Canada" keep their country.
+_BLEED_COUNTRIES = ("United States", "United Kingdom", "USA", "UK", "Germany", "France", "Italy", "Spain", "Netherlands",
+                    "Switzerland", "Austria", "Belgium", "Greece", "Ireland", "Portugal", "Sweden", "Norway", "Denmark",
+                    "Finland", "Poland", "Russia", "China", "Japan", "South Korea", "Hong Kong", "Taiwan", "Thailand",
+                    "Singapore", "Philippines", "Vietnam", "Australia", "New Zealand", "Canada", "Mexico", "Brazil",
+                    "South Africa", "Kenya", "Uganda", "Tanzania", "Iraq", "Iran", "Lebanon", "Syria", "Yemen", "Sudan",
+                    "Algeria", "Libya", "Cyprus", "Malta", "Kazakhstan", "Uzbekistan", "Azerbaijan")
+_GENERIC_CARRIER_WORDS = {"air", "fly", "airline", "airlines", "airways", "aviation", "international", "intl"}
+_DATE_CELL = re.compile(r"\s*,\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\s*,\s*\d{1,2}\s+[A-Za-z]{3}\s+\d{2,4}")
+
+
+def _strip_bleed_country(val, after):
+    """`after` = the rest of the line following the captured carrier text."""
+    # ", " + end of line, or a run of further country cells that also end the line (", USA," when both ends are US)
+    if not (re.match(r"\s*,(?:\s*[A-Za-z][A-Za-z ]*,)*\s*$", after) or _DATE_CELL.match(after)):
+        return val
+    for c in sorted(_BLEED_COUNTRIES, key=len, reverse=True):
+        if re.search(r"\s" + re.escape(c) + r"\s*$", val, re.I):
+            rest = re.sub(r"\s+" + re.escape(c) + r"\s*$", "", val, flags=re.I).strip()
+            if rest and [w for w in rest.lower().split() if w not in _GENERIC_CARRIER_WORDS]:
+                return rest
+            return val
+    return val
+
+
 def _akbar_airline(detail):
     """Operating carrier out of an Akbar ticket's 'Operated by:' cell.
 
@@ -544,6 +573,7 @@ def _akbar_airline(detail):
     val = _WEEKDAY_TAIL.sub("", val.strip())
     val = _AIRPORT_TAIL.sub("", val.strip())
     val = _COUNTRY_TAIL.sub("", val.strip())
+    val = _strip_bleed_country(val.strip(), detail[m.end():].split("\n", 1)[0])
     # The cell can WRAP: real booking 8CP5SK renders
     #     Operated by:Saudi Mon, 24 Aug 26 (02h:45m) Egypt, Mon, 24 Aug 26
     #     Airline Saudi Arabia,
@@ -565,6 +595,22 @@ def _akbar_airline(detail):
              or re.match(r"[^\n]*\n\s*(Air)\s*$", _rest, re.M))
     if _cont and val:
         val = f"{val} {_cont.group(1)}"
+    elif val and val.split()[-1].lower() not in _GENERIC_CARRIER_WORDS:
+        # Real booking AS261969749 wraps the cell across a "Terminal 3" line:
+        #     by:AMERICAN USA,
+        #     Terminal 3
+        #     AIRLINES Terminal 0
+        # so the suffix sits TWO lines down (and in capitals). Look at the next two lines only, stop at anything that
+        # starts another cell, and accept a suffix word only when it STARTS the line.
+        for _ln in _rest.split("\n")[1:4]:
+            if re.search(r"Airline\s*Ref|Operated|Layover", _ln):
+                break
+            _sx = re.match(r"\s*(Airlines?|Airways|Aviation)\b", _ln, re.I)
+            if _sx:
+                val = f"{val} {_sx.group(1)}"
+                break
+    if val and val.isupper():
+        val = val.title()           # the ticket prints some carriers in capitals ("AMERICAN AIRLINES")
     val = re.sub(r"\s+", " ", val).strip(" .-")
     # The From column's AIRPORT NAME can sit between the carrier and "Airport":
     # real booking AS261958860 (return leg) renders
@@ -576,7 +622,8 @@ def _akbar_airline(detail):
     # starts with the same word as what we parsed and the parsed value has extra
     # words the fare block does not, so a differently-worded carrier is never
     # overwritten and nothing is invented.
-    _fm = re.search(r"Travel\s*Class[^\n]*\n\s*([A-Za-z][A-Za-z .'&-]{2,30}?)\s+(?:Adult|Child|Infant)\b", detail)
+    _fm = (re.search(r"Travel\s*Class[^\n]*\n\s*([A-Za-z][A-Za-z .'&-]{2,30}?)\s+(?:Adult|Child|Infant)\b", detail)
+           or re.search(r"Travel\s*Class[^\n]*\n\s*([A-Za-z][A-Za-z .'&-]{2,30}?)\s*\n\s*(?:Economy|Business|First|Premium)\b", detail))
     if _fm and val:
         _fare = re.sub(r"\s+", " ", _fm.group(1)).strip(" .-")
         _fw, _vw = _fare.lower().split(), val.lower().split()
@@ -710,6 +757,45 @@ def akbar_terminals_from_words(words):
             elif near_arr and not arr:
                 arr = val
         out.append({"dep": dep, "arr": arr})
+    return out
+
+
+def akbar_codes_from_words(words):
+    """Per-segment departure/arrival AIRPORT CODES, attributed by X-POSITION (same idea as the terminals).
+
+    Every flight table prints "<City> [IATA]" under "From (Terminal)" and under "To (Terminal)". The flattened text
+    cannot say which code belongs to which side (on a return leg the table even lists the arrival first), and the route
+    header it was matched against breaks on any city spelled unexpectedly - real booking AS261969749 writes US cities as
+    "New York, NY" / "Dallas, TX", so the header lookup found nothing, kept searching BACKWARDS into the previous table and
+    printed a departure airport from the wrong flight (BAH for a JFK departure). The position of the bracket token in the
+    PDF is unambiguous: From-column codes sit left of the midpoint between the two column headers, To-column codes right.
+
+    Returns one {"dep": IATA, "arr": IATA} per flight table, in document order. A side is filled only when exactly ONE
+    distinct code sits on it; otherwise it is left blank and the caller keeps its other evidence (never guessed).
+    """
+    heads = {}
+    for w in words:
+        if w.get("text") not in ("From", "To"):
+            continue
+        key = (w.get("page", 0), round(float(w["top"]), 1))
+        heads.setdefault(key, {})[w["text"]] = float(w["x0"])
+    tables = sorted(k for k, v in heads.items() if "From" in v and "To" in v)
+    out = []
+    for i, key in enumerate(tables):
+        nxt = tables[i + 1] if i + 1 < len(tables) else None
+        col = heads[key]
+        mid = (col["From"] + col["To"]) / 2.0
+        dep, arr = [], []
+        for w in words:
+            m = re.fullmatch(r"\[([A-Z]{3})\]", (w.get("text") or "").strip())
+            if not m:
+                continue
+            pos = (w.get("page", 0), round(float(w["top"]), 1))
+            if pos <= key or (nxt and pos >= nxt):
+                continue
+            (dep if float(w["x0"]) < mid else arr).append(m.group(1))
+        dep, arr = list(dict.fromkeys(dep)), list(dict.fromkeys(arr))
+        out.append({"dep": dep[0] if len(dep) == 1 else "", "arr": arr[0] if len(arr) == 1 else ""})
     return out
 
 
@@ -887,10 +973,12 @@ def extract_akbar(pdf_text, ctx=None):
 
     def _airport_phrase_city(phrase):
         """'london heathrow airport , gb' -> 'london' (registered so the card shows a city)."""
-        first = re.sub(r"[^a-z'\-]+", " ", phrase.lower()).split()
-        if not first:
+        left = phrase.split(",")[0].strip().lower()
+        words_ = re.sub(r"[^a-z'\-]+", " ", left).split()
+        if not words_:
             return None
-        k = first[0]
+        # "new york, ny" -> "new york"; "london heathrow airport , gb" -> "london" (an airport phrase keeps only its city word)
+        k = words_[0] if "airport" in words_ else " ".join(words_)
         city2disp.setdefault(k, k.title())
         return k
 
@@ -915,10 +1003,17 @@ def extract_akbar(pdf_text, ctx=None):
         if len(codes) != 2:
             return dep_iata, arr_iata, dep_c, arr_c
         hdr = ""
-        for ln in reversed(prev_lines[-6:]):
+        for k, ln in enumerate(reversed(prev_lines[-6:])):
+            if re.search(r"Layover\s*Time", ln):
+                break
             mo = re.match(r"\s*(?:ONWARD|RETURN|TRIP\s*\d+)\s+(.*)$", ln, re.I)
             if mo:
                 hdr = mo.group(1).strip().lower()
+                break
+            # The 2nd, 3rd... flight of a direction has a bare "<from> <to>" header with no ONWARD/RETURN word. It is
+            # the line immediately above "Airline Ref :" and has no digits.
+            if k == 0 and ln.strip() and not re.search(r"\d", ln) and len(ln.split()) >= 2:
+                hdr = ln.strip().lower()
                 break
         if not hdr:
             return dep_iata, arr_iata, dep_c, arr_c
@@ -967,6 +1062,11 @@ def extract_akbar(pdf_text, ctx=None):
         # between them. Scan back a few lines instead of only the last one,
         # so the header is still found regardless of exact adjacency.
         for ln in reversed(prev_lines[-6:]):
+            # "At <airport> Layover Time : 03h:10m" is the LAST line of the previous flight table. Anything above it is
+            # that table's body (airport names, "Bahrain International Airport , ..."), never this segment's header:
+            # real booking AS261969749 read "Bahrain" off such a line and printed it as a New York departure.
+            if re.search(r"Layover\s*Time", ln):
+                break
             dep_c, arr_c = _split_cities_line(ln)
             if dep_c and arr_c:
                 return dep_c, arr_c
@@ -1029,6 +1129,28 @@ def extract_akbar(pdf_text, ctx=None):
     # before; every .txt fixture and the Drive fallback take that path.
     seg_terms = (ctx or {}).get("terminals") or []
     parts = re.split(r"Airline\s*Ref\s*:", t)
+    # Airport codes attributed by column position (akbar_codes_from_words), used only when there is exactly one
+    # From/To table per "Airline Ref :" segment - otherwise the two lists cannot be lined up and the text-based result
+    # stands, exactly as before. Absent (every .txt fixture, the Drive fallback) -> no change at all.
+    seg_codes = (ctx or {}).get("codes") or []
+    if len(seg_codes) != len(parts) - 1:
+        seg_codes = []
+
+    def _city_before(detail, code):
+        """City text printed just before '[CODE]', e.g. 'New York, NY [JFK]' -> 'New York'; '' when unclear."""
+        m = re.search(r"([A-Z][A-Za-z.'\- ]{2,40}?)(?:,\s*[A-Z]{2})?\s*\[" + re.escape(code) + r"\]", detail)
+        if not m:
+            return ""
+        w = [x for x in m.group(1).split() if x.lower() not in JUNK]
+        return " ".join(w[-2:]) if w else ""
+
+    def _nice_city(key, iata, detail):
+        """Display city. A 2-letter key is a US state ("TX" from "Dallas, TX [DFW]"), not a city: re-read the city instead."""
+        name = city2disp.get(key, "")
+        if name and len(name) <= 2:
+            return _city_before(detail, iata) or name
+        return name
+
     flights, seen_fl = [], set()
     for i in range(1, len(parts)):
         prev_lines = [ln for ln in parts[i - 1].strip().splitlines() if ln.strip()]
@@ -1065,6 +1187,24 @@ def extract_akbar(pdf_text, ctx=None):
         if not (dep_iata and arr_iata):
             dep_iata, arr_iata, dep_c, arr_c = _iata_from_codes(
                 prev_lines, detail, dep_iata, arr_iata, dep_c, arr_c)
+        # The PDF's own column positions are the best evidence there is: where they name both airports and differ from what
+        # the route-header lookup produced, they win (and the city is re-read from the code's own cell).
+        _pc = seg_codes[i - 1] if (i - 1) < len(seg_codes) else {}
+        if _pc.get("dep") and _pc.get("arr") and (_pc["dep"], _pc["arr"]) != (dep_iata, arr_iata):
+            if _pc["dep"] != dep_iata:
+                dep_iata = _pc["dep"]
+                _nm = _city_before(detail, dep_iata)
+                if _nm:
+                    dep_c = _nm.lower(); city2disp.setdefault(dep_c, _nm)
+                else:
+                    dep_c = None
+            if _pc["arr"] != arr_iata:
+                arr_iata = _pc["arr"]
+                _nm = _city_before(detail, arr_iata)
+                if _nm:
+                    arr_c = _nm.lower(); city2disp.setdefault(arr_c, _nm)
+                else:
+                    arr_c = None
         # Per-segment airline reference. It is the value we just split on, so it
         # sits at the very start of this segment's detail text. On a normal
         # booking every segment repeats the SAME ref; on a split-carrier booking
@@ -1118,7 +1258,7 @@ def extract_akbar(pdf_text, ctx=None):
             # column) and why a failed parse returns "" rather than a default.
             "airline": _akbar_airline(detail),
             "dep_iata": dep_iata, "arr_iata": arr_iata,
-            "dep_city": city2disp.get(dep_c, ""), "arr_city": city2disp.get(arr_c, ""),
+            "dep_city": _nice_city(dep_c, dep_iata, detail), "arr_city": _nice_city(arr_c, arr_iata, detail),
             "dep_airport": "", "arr_airport": "",
             "terminal": dep_term, "arr_terminal": arr_term,
             "dep_time": times[0] if times else "", "dep_date": to_ddmon(dates[0]) if dates else "",
@@ -1831,6 +1971,49 @@ AIRPORT_NAMES = {
     "NBO": "Jomo Kenyatta International Airport",
     "CMN": "Mohammed V International Airport",
     "TUN": "Tunis-Carthage International Airport",
+    # Added 2026-12-02 after booking AS261969749 (Dallas/New York printed only "Terminal n"): major US, Canada, Australia and
+    # European airports. Names only, never a terminal (the static table never carries one, §8 2026-07-27).
+    "DFW": "Dallas/Fort Worth International Airport",
+    "JFK": "John F. Kennedy International Airport",
+    "EWR": "Newark Liberty International Airport",
+    "LAX": "Los Angeles International Airport",
+    "ORD": "Chicago O'Hare International Airport",
+    "ATL": "Hartsfield-Jackson Atlanta International Airport",
+    "IAH": "George Bush Intercontinental Airport",
+    "IAD": "Washington Dulles International Airport",
+    "BOS": "Boston Logan International Airport",
+    "SFO": "San Francisco International Airport",
+    "SEA": "Seattle-Tacoma International Airport",
+    "MIA": "Miami International Airport",
+    "DTW": "Detroit Metropolitan Airport",
+    "MSP": "Minneapolis-Saint Paul International Airport",
+    "PHL": "Philadelphia International Airport",
+    "CLT": "Charlotte Douglas International Airport",
+    "LAS": "Harry Reid International Airport",
+    "PHX": "Phoenix Sky Harbor International Airport",
+    "DEN": "Denver International Airport",
+    "MCO": "Orlando International Airport",
+    "YYZ": "Toronto Pearson International Airport",
+    "YVR": "Vancouver International Airport",
+    "YUL": "Montreal-Trudeau International Airport",
+    "SYD": "Sydney Kingsford Smith Airport",
+    "MEL": "Melbourne Airport",
+    "FCO": "Leonardo da Vinci-Fiumicino Airport",
+    "MAD": "Adolfo Suarez Madrid-Barajas Airport",
+    "BCN": "Josep Tarradellas Barcelona-El Prat Airport",
+    "ATH": "Athens International Airport",
+    "BRU": "Brussels Airport",
+    "CPH": "Copenhagen Airport",
+    "DUB": "Dublin Airport",
+    "OSL": "Oslo Airport",
+    "ARN": "Stockholm Arlanda Airport",
+    "MXP": "Milan Malpensa Airport",
+    "GVA": "Geneva Airport",
+    "BUD": "Budapest Ferenc Liszt International Airport",
+    "WAW": "Warsaw Chopin Airport",
+    "PRG": "Vaclav Havel Airport Prague",
+    "LIS": "Lisbon Humberto Delgado Airport",
+    "SVO": "Sheremetyevo International Airport",
 }
 
 
