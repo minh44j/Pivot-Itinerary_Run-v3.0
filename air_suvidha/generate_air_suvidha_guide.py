@@ -68,7 +68,8 @@ def _find(name):
     return HERE / name
 
 
-LOGO_B64  = _b64(_find("logo.png"))
+# 256px copy of the brand logo (the 1750px master is 1.1 MB and the guide shows it at ~26px); falls back to the master.
+LOGO_B64  = _b64(_find("assets/logo_256.png")) if _find("assets/logo_256.png").exists() else _b64(_find("logo.png"))
 MOCA_B64  = _b64(_find("moca_logo.png"))     # optional — text fallback if absent
 MOHFW_B64 = _b64(_find("mohfw_logo.png"))    # optional — text fallback if absent
 

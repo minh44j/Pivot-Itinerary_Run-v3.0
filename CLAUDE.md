@@ -45,7 +45,7 @@ Two ways it runs:
 | `generate_itinerary_v3.py` | **Design engine.** Builds the HTML and renders the A4 PDF via Playwright/Chromium. Contains the whole locked visual design + pagination. |
 | `extractors.py` | **Portal parsers.** One `extract_*()` per portal + `qc_check()` + `PORTALS` registry. |
 | `main.py` | Cloud runner (Gmail scan → extract → render → email). Public repo, so it deliberately strips PNRs/IDs from its Action-log summary. |
-| `logo.png` | Brand logo (feather mark). Rendered as-is — do NOT apply a brightness/invert filter. |
+| `logo.png` | Brand logo master (feather mark, 1750px). Rendered as-is — do NOT apply a brightness/invert filter. PDFs embed the 256px copy `assets/logo_256.png` (§8 2026-12-02); `logo_email.png` (120px) is the e-mail copy. |
 | `PROJECT_INSTRUCTIONS.md`, `AGENTS.md` | Longer-form spec (kept in sync with this file). |
 
 ## 4. Portals (source of truth per portal)
@@ -157,6 +157,17 @@ cross-checked (weekday vs date, duration vs local times). Build only once the ga
 proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
+
+- **2026-12-02 — PDFs are ~4x lighter (logo embedded at 256px, not 1750px):**
+  Owner asked what an itinerary weighs. Measured on real PDFs: **~1.5 MB each** (7CTIDZ 1.49 MB), and of that the brand logo alone was
+  **1.1 MB** — `logo.png` is 1750x1750 but is drawn at ~25px in a 42px tile, and Chromium embeds the whole image. Everything else (text,
+  fonts, the airline logos, Terms) is ~0.4 MB. The Air Suvidha guide was 1.4 MB for the same reason (an India-bound itinerary was ~2.9 MB).
+  Now `assets/logo_256.png` (37 KB, LANCZOS copy of the master) is embedded by the itinerary, the promo page and the guide
+  (`_logo_b64` prefers it, falls back to `logo.png`); **`logo.png` is untouched as the master**. Rendered header compared at 300 dpi: no
+  visible difference. Results: itinerary **402 KB** (was 1,503 KB), with the promo page **930 KB** (the promo background image is now the
+  largest piece), Air Suvidha guide **304 KB** (was 1,438 KB; regenerated, still 1 page, text identical), so an India-bound itinerary is
+  ~0.7 MB. The automatic e-mails were already light: `main._email_logo_bytes` prefers `logo_email.png` (120px, 10 KB). `tests/test_logo_size.py`;
+  415 tests pass.
 
 - **2026-12-01 — airline logo in the centre of every flight card (owner-approved: asked for logos, chose "C" centre placement from
   rendered candidates, asked for a smaller size, confirmed "build C at three-quarter"):**
