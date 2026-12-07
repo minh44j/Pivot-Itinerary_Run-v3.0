@@ -220,3 +220,10 @@ def test_every_pakistani_airport_has_a_name():
     pk = {"KHI", "LHE", "ISB", "PEW", "MUX", "SKT", "LYP", "UET", "SKZ", "GWD", "RYK", "DEA", "TUK", "BHV", "GIL", "KDU",
           "CJL", "DSK", "PJG", "MJD", "WNS", "HDD"}
     assert not pk - set(E.AIRPORT_NAMES)
+
+
+def test_every_bangladeshi_and_sri_lankan_airport_has_a_name():
+    import extractors as E
+    bd = {"DAC", "CGP", "ZYL", "CXB", "JSR", "RJH", "SPD", "BZL", "IRD"}
+    lk = {"CMB", "HRI", "JAF", "RML", "TRR", "BTC", "KCT"}
+    assert not (bd | lk) - set(E.AIRPORT_NAMES)
