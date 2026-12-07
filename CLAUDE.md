@@ -158,6 +158,15 @@ proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
 
+- **2026-12-07 (evening) — H6SI3J (Air India Express HYD→IXE→JED): Mangaluru had no name, the carrier read "Air" / "Air India":**
+  The e-mail's coverage check flagged IXE. `AIRPORT_NAMES` gains IXE and 37 more Indian airports with scheduled service (185 now;
+  names only). **Kannur (CNN) was missing from `INDIA_IATA`**, so a Gulf→Kannur ticket got no Air Suvidha guide — added.
+  Carrier: Akbar wrapped the cell as `Operated by:Air India Airport , …` / `Express India,`; the airport cut left `Air India` and the
+  country strip `Air`. `_akbar_airline` now takes the fare block's carrier when the parsed value is its word-for-word START
+  (`Air` / `Air India` -> `Air India Express`). The ticket number is genuinely absent (that ticket's Traveler table has no
+  "Ticket No." column) — `Not specified` is correct. Replay of all 11 real Akbar PDFs: identical on 10; only this one changed (both
+  carriers). Fixture `real_akbar/air_india_express_split_carrier_cell.json`; 462 tests pass.
+
 - **2026-12-07 (later still) — the confirmation e-mail's flight cards came out SQUARE in the owner's mail app (owner asked for rounded):**
   The cards already carried `border-radius:12px`, but readers like Outlook default tables to `border-collapse:collapse`, which drops
   the radius on any box that also has a border (the borderless grey traveller box stayed round, which gave it away). Every bordered,

@@ -148,3 +148,10 @@ def test_letters_and_digits_value_needs_a_ticket_column_and_is_never_a_reference
 def test_a_digit_ticket_still_wins_over_any_letters_and_digits_value():
     d = E.extract_akbar(_traveler("Mr. JOHN DOE 0652400567808\nB7QK2048M5"), {"date": "07 Dec 2026"})
     assert d["passengers"][0]["ticket_no"] == "0652400567808"
+
+
+# --- Air India Express HYD->IXE->JED (AS262000146, 2026-12-07): the "Operated by" cell split as "Air India Airport" / "Express"
+def test_air_india_express_is_named_in_full_on_both_legs():
+    _, d = _run(next(p for p in FIXTURES if p.stem == "air_india_express_split_carrier_cell"))
+    assert [f["airline"] for s in d["segments"] for f in s["flights"]] == ["Air India Express", "Air India Express"]
+    assert d["passengers"][0]["ticket_no"] == "Not specified"       # this ticket has no Ticket No. column at all
