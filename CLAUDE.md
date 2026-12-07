@@ -166,7 +166,11 @@ proceed with stated assumptions.
   (`Air` / `Air India` -> `Air India Express`). **Later the same evening (owner's request):** the remaining 30 Indian codes were named too, so every code in
   `INDIA_IATA` now has a name (`AIRPORT_NAMES` 215; a test enforces it). Then all 22 Pakistani airports (15 new: Quetta, Sukkur, Gwadar,
   Rahim Yar Khan, D.G. Khan, Turbat, Bahawalpur, Gilgit, Skardu, Chitral, D.I. Khan, Panjgur, Moenjodaro, Nawabshah, Hyderabad; 230). Then Bangladesh (8 new: Chattogram, Sylhet, Cox's Bazar, Jessore,
-  Rajshahi, Saidpur, Barisal, Ishwardi) and Sri Lanka (6 new: Mattala, Jaffna, Ratmalana, Trincomalee, Batticaloa, Koggala); 244. The ticket number is genuinely absent (that ticket's Traveler table has no
+  Rajshahi, Saidpur, Barisal, Ishwardi) and Sri Lanka (6 new: Mattala, Jaffna, Ratmalana, Trincomalee, Batticaloa, Koggala); 244. **Then (owner: "enhance Turkey, Saudi Arabia, all GCC, Pakistan, India, Bangladesh,
+  Philippines")** 109 more: every Turkish (38), Saudi (10), UAE/Oman (6) and Philippine (32) airport with scheduled service, plus 23 Indian
+  airports outside the old India list (Navi Mumbai NMI, Noida DXN, Ayodhya AYJ, Rajkot's new HSR, …) — added to `INDIA_IATA` too, with
+  Gorakhpur (GOP), so an international arrival there gets the Air Suvidha guide; 353 airports. Pakistan and Bangladesh were already complete.
+  Old-vs-new render of all 11 real Akbar tickets: identical. Turkish names are written without Turkish letters, matching the existing entries. The ticket number is genuinely absent (that ticket's Traveler table has no
   "Ticket No." column) — `Not specified` is correct. Replay of all 11 real Akbar PDFs: identical on 10; only this one changed (both
   carriers). Fixture `real_akbar/air_india_express_split_carrier_cell.json`; 462 tests pass.
 
