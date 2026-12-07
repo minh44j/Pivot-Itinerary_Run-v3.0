@@ -158,6 +158,18 @@ proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
 
+- **2026-12-07 — Akbar ticket number with LETTERS in it printed as N/A (Saudia RUH→MNL, AS261997991):**
+  The owner spotted `Ticket no. N/A` on a delivered itinerary; the real PDF's "Ticket No." column held a 10-character
+  letters-and-digits value (shape `A2EA6797E5`), not the usual all-digit e-ticket, and every ticket pattern only knew digits
+  (`EXKT …`, `065-…`, a bare 10+ digit run). No QC flag fired because a missing ticket number is reported, not blocking.
+  New `_akbar_alnum_tickets()` is a LAST resort (only when no digit ticket exists anywhere): only inside a Traveler block that
+  has a "Ticket No." header, only as the last token of its line (alone, or after the passenger's name), mixed letters AND digits,
+  8-14 characters, never one of the booking's own references; kept verbatim. The name pattern also stops before such a token
+  when it shares the name's line. **Replay old vs new on all 10 real Akbar PDFs: 0 fields changed on the 9 that already worked**
+  (with and without word boxes); only this ticket changed, and only its ticket number. Fixture
+  `real_akbar/saudia_alnum_ticket_no.json` (the real value replaced by a fake of the same shape) + 5 tests; 457 pass.
+  Note: this shape is not a standard 13-digit IATA e-ticket — it is printed exactly as Akbar states it.
+
 - **2026-12-02 (later) — Akbar flag on a 6-flight Gulf Air / American ticket (AS261969749, DFW-FRA-BAH-RUH, RUH-BAH-JFK-DFW): airports now read by COLUMN POSITION, plus a regression net:**
   The manual-review alert said "a flight number, airport or time could not be read". Diagnosed per §9 on the real PDF; run through the code as it was
   BEFORE any of the day's changes and as it was just before this fix — identical failure, so it was a layout the parser had never met, not a

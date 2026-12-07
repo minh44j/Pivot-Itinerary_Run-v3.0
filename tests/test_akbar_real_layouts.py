@@ -109,3 +109,42 @@ def test_codes_are_left_blank_when_ambiguous():
 ])
 def test_bleed_country_is_stripped_only_where_a_bleed_lands(val, after, expected):
     assert E._strip_bleed_country(val, after) == expected
+
+
+# --- Saudia RUH->MNL (AS261997991, 2026-12-07): Akbar's "Ticket No." cell held LETTERS AND DIGITS -----------------------
+ALNUM = next(p for p in FIXTURES if p.stem == "saudia_alnum_ticket_no")
+
+
+def test_letters_and_digits_ticket_is_read_verbatim():
+    _, d = _run(ALNUM)
+    assert [p["ticket_no"] for p in d["passengers"]] == ["B7QK2048M5"]      # the scrubbed stand-in, same shape as the real one
+
+
+def test_letters_and_digits_ticket_is_read_without_word_boxes_too():
+    fx = json.loads(ALNUM.read_text(encoding="utf-8"))
+    d = E.extract_akbar(fx["text"], {"date": fx["date"]})
+    assert d["passengers"][0]["ticket_no"] == "B7QK2048M5"
+
+
+def _traveler(rows, header="Code Name Ticket No."):
+    return ("Ref. No: Date of Booking: Status:\nAS261000001 07 December 2026 CONFIRMED\n"
+            "ONWARD Riyadh Manila\nAirline Ref : QQ1111 CRS Ref : QQ1111\n"
+            "Traveler(s) Information\nONWARD\n" + header + "\n" + rows + "\nBaggage\nBase Fare Taxes\n")
+
+
+def test_letters_and_digits_ticket_on_the_name_line_keeps_the_name_whole():
+    d = E.extract_akbar(_traveler("Mr. JOHN DOE B7QK2048M5\nMrs. JANE DOE C8RL3159N6"), {"date": "07 Dec 2026"})
+    assert [(p["name"], p["ticket_no"]) for p in d["passengers"]] == [("Mr. JOHN DOE", "B7QK2048M5"),
+                                                                     ("Mrs. JANE DOE", "C8RL3159N6")]
+
+
+def test_letters_and_digits_value_needs_a_ticket_column_and_is_never_a_reference():
+    d = E.extract_akbar(_traveler("Mr. JOHN DOE\nB7QK2048M5", header="Code Name"), {"date": "07 Dec 2026"})
+    assert d["passengers"][0]["ticket_no"] == "Not specified"                 # no "Ticket No." column -> not guessed
+    d = E.extract_akbar(_traveler("Mr. JOHN DOE\nAS261000001"), {"date": "07 Dec 2026"})
+    assert d["passengers"][0]["ticket_no"] == "Not specified"                 # the agency reference is not a ticket
+
+
+def test_a_digit_ticket_still_wins_over_any_letters_and_digits_value():
+    d = E.extract_akbar(_traveler("Mr. JOHN DOE 0652400567808\nB7QK2048M5"), {"date": "07 Dec 2026"})
+    assert d["passengers"][0]["ticket_no"] == "0652400567808"

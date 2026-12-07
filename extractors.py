@@ -799,6 +799,30 @@ def akbar_codes_from_words(words):
     return out
 
 
+# 2026-12-07 (Saudia RUH->MNL, AS261997991): Akbar printed the "Ticket No." cell as a LETTERS-AND-DIGITS value
+# ("A2EA6797E5"-shape) instead of the usual all-digit e-ticket, so the digit patterns found nothing and the PDF said
+# "N/A" although the ticket states a value. Read ONLY as a last resort (no digit ticket anywhere), ONLY inside a
+# Traveler block that has a "Ticket No." header, ONLY as the last token of its line (alone, or after the passenger's
+# name), mixed letters AND digits, 8-14 characters, and never one of the booking's own references. Kept verbatim.
+_ALNUM_TICKET = r"(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{8,14}"
+
+
+def _akbar_alnum_tickets(t):
+    refs = set(re.findall(r"\b(AS\d{6,})\b", t)) \
+        | set(re.findall(r"(?:Airline|CRS)\s*Ref\s*:\s*([A-Z0-9]{5,13})\b", t))
+    out = []
+    for blk in re.finditer(r"Traveler[\s\S]*?(?=Base\s*Fare|Airline\s*Ref|\Z)", t):
+        b = blk.group(0)
+        if not re.search(r"Ticket\s*No", b):
+            continue
+        b = b[re.search(r"Ticket\s*No\.?", b).end():]
+        for m in re.finditer(r"(?m)^(?:[ \t]*(?:Mr|Mrs|Ms|Mstr|Master|Miss|Dr)\.?\s+[A-Z][A-Z .'\-]+?[ \t]+)?[ \t]*("
+                             + _ALNUM_TICKET + r")[ \t]*$", b):
+            if m.group(1) not in refs:
+                out.append(m.group(1))
+    return out
+
+
 def extract_akbar(pdf_text, ctx=None):
     """Akbar Travels. Source is read PRIMARILY from the PDF attached directly
     to the 'Booking Success' email ('Ticket Copy' layout — ONWARD/RETURN
@@ -876,7 +900,9 @@ def extract_akbar(pdf_text, ctx=None):
     # such booking flagged "Passenger name missing". The ticket may now follow
     # immediately (\s* not \s+) and need not end the line. The captured class
     # excludes digits, so the name still stops cleanly where the number starts.
-    for nmo in re.finditer(r"(?m)\b((?:Mr|Mrs|Ms|Mstr|Master|Miss|Dr)\.?\s+[A-Z][A-Z .'\-]+?)(?=\s*(?:\d{3}-)?\d{10,}|\s*$)", t):
+    # 2026-12-07: a LETTERS-AND-DIGITS ticket (see _akbar_alnum_tickets) may sit at the end of the name line too.
+    for nmo in re.finditer(r"(?m)\b((?:Mr|Mrs|Ms|Mstr|Master|Miss|Dr)\.?\s+[A-Z][A-Z .'\-]+?)"
+                           r"(?=\s*(?:\d{3}-)?\d{10,}|\s*$|\s+" + _ALNUM_TICKET + r"\s*$)", t):
         nm = re.sub(r"\s+", " ", nmo.group(1)).strip()
         if nm.upper() not in seen:
             seen.add(nm.upper())
@@ -904,7 +930,8 @@ def extract_akbar(pdf_text, ctx=None):
     # repeat once per leg, so the same ticket appears several times — dedupe
     # (order-preserving) or passenger 2 would inherit passenger 1's number.
     tickets = re.findall(r"EXKT\s*([0-9]{10,})", trav) \
-        or re.findall(r"(?<![0-9])(\d{3}-\d{10}|\d{10,})(?![0-9])", trav)
+        or re.findall(r"(?<![0-9])(\d{3}-\d{10}|\d{10,})(?![0-9])", trav) \
+        or _akbar_alnum_tickets(t)
     tickets = list(dict.fromkeys(tickets))
     d["passengers"] = [{"name": n, "ticket_no": tickets[i] if i < len(tickets) else "Not specified",
                         "cabin_bag": cabin, "checked_bag": checked, "seat": ""}
