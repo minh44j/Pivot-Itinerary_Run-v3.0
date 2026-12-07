@@ -158,6 +158,16 @@ proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
 
+- **2026-12-07 (later) — cabin column never shows a checked-bag weight; "Terminal N/A" no longer printed (same booking, 9KQXYR):**
+  Owner's rule: a cabin bag is 7/8/9/10kg — 23kg is checked. Akbar printed Saudia's carry-on as
+  `Adult 7KG PC | 1PC IS UP TO 23KG` (the checked rule bled into the cabin cell), so the card read `Cabin 7kg + 23kg`.
+  `generate_itinerary_v3._norm_cabin` drops weights above `CABIN_MAX_KG` from the CABIN column only (nothing left -> N/A, then
+  the standing `1Pcs` fallback); the Checked column is untouched. **The limit is 15kg, not 10:** a real Saudia Business ticket
+  (AS261379552) states a genuine 12kg cabin bag, and every checked weight (20/23/25/30/32kg) is still above 15. Also: a terminal
+  stated as `N/A` / `-` / `None` / `TBA` is treated as empty (`_real_terminal`) before the terminal backfill, so the card never
+  prints "Terminal N/A". Rendered HTML of all 10 real Akbar tickets, old vs new: identical on 9; only 9KQXYR changed, in exactly
+  those two places. 459 tests pass.
+
 - **2026-12-07 — Akbar ticket number with LETTERS in it printed as N/A (Saudia RUH→MNL, AS261997991):**
   The owner spotted `Ticket no. N/A` on a delivered itinerary; the real PDF's "Ticket No." column held a 10-character
   letters-and-digits value (shape `A2EA6797E5`), not the usual all-digit e-ticket, and every ticket pattern only knew digits
