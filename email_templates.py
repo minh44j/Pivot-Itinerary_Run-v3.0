@@ -80,7 +80,7 @@ def _shell(inner, logo_cid, title, preheader="", width=620):
 {FONT_IMPORT}</head><body style="margin:0;padding:0;background:{GRP};">{pre}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{GRP};padding:22px 0;">
 <tr><td align="center">
-<table role="presentation" width="{width}" cellpadding="0" cellspacing="0" style="max-width:{width}px;width:100%;background:#ffffff;border:1px solid {HAIR};border-radius:16px;overflow:hidden;">
+<table role="presentation" width="{width}" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0;max-width:{width}px;width:100%;background:#ffffff;border:1px solid {HAIR};border-radius:16px;overflow:hidden;">
 <tr><td style="padding:18px 26px 14px;border-bottom:2px solid {GOLD};">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>{_logo(logo_cid)}
 <td style="vertical-align:middle;font-family:{SANS};font-size:19px;letter-spacing:-.3px;color:{INK};"><b>Pivot</b> Travel Management</td></tr></table>
@@ -106,7 +106,7 @@ def _button(url, label, primary=True):
         return ""
     bg, fg, bd = (INK, "#ffffff", INK) if primary else ("#ffffff", INK, HAIR)
     return (f'<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-block;margin:0 8px 0 0;"><tr>'
-            f'<td style="background:{bg};border:1px solid {bd};border-radius:10px;">'
+            f'<td style="border-collapse:separate;border-spacing:0;background:{bg};border:1px solid {bd};border-radius:10px;">'
             f'<a href="{_html.escape(url, quote=True)}" style="display:inline-block;padding:10px 18px;font-family:{SANS};'
             f'font-size:13px;font-weight:650;color:{fg};text-decoration:none;">{esc(label)}</a></td></tr></table>')
 
@@ -224,7 +224,7 @@ def confirmation_html(data, source_ref="", logo_cid=None):
     notes = attention_points(data)
 
     status = (f'<tr><td style="padding:20px 26px 6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-              f'style="background:#eef8f2;border:1px solid #cfe9db;border-radius:12px;"><tr><td style="padding:14px 18px;font-family:{SANS};">'
+              f'style="border-collapse:separate;border-spacing:0;background:#eef8f2;border:1px solid #cfe9db;border-radius:12px;"><tr><td style="padding:14px 18px;font-family:{SANS};">'
               f'<div style="font-size:15px;font-weight:700;color:{GREEN};">&#10003; Itinerary ready</div>'
               f'<div style="font-size:13px;color:{INK};margin-top:3px;line-height:1.5;">The PDF is attached. '
               f'<b>Next:</b> check it against the airline ticket, then forward it to the client.</div></td></tr></table></td></tr>')
@@ -278,7 +278,7 @@ def confirmation_html(data, source_ref="", logo_cid=None):
             seat = _seat_text(f)
             sub = "  ·  ".join(x for x in (meta, f"Bags {bag}" if bag else "") if x)
             legs += (f'<tr><td style="padding:0 26px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-                     f'style="border:1px solid {HAIR};border-radius:12px;"><tr>'
+                     f'style="border-collapse:separate;border-spacing:0;border:1px solid {HAIR};border-radius:12px;"><tr>'
                      f'<td style="padding:11px 14px;font-family:{SANS};width:92px;vertical-align:top;font-size:14px;font-weight:700;color:{GOLD_INK};">{esc(f.get("flight_no"))}</td>'
                      f'<td style="padding:11px 4px;font-family:{SANS};vertical-align:top;">'
                      f'<div style="font-size:15px;font-weight:700;color:{INK};">{esc(f.get("dep_iata"))} {esc(f.get("dep_time"))} &rarr; {esc(f.get("arr_iata"))} {esc(f.get("arr_time"))}</div>'
@@ -366,7 +366,7 @@ def flags_html(flagged, logo_cid=None):
         subj_html = (f'<div style="font-size:13px;color:{INK};margin-top:10px;">{_label("Email subject")}{esc(f.get("subject"))}</div>'
                      if f.get("subject") else "")
         cards += (f'<tr><td style="padding:12px 26px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-                  f'style="border:1px solid {HAIR};border-left:4px solid {ORANGE};border-radius:12px;"><tr><td style="padding:15px 18px;font-family:{SANS};">'
+                  f'style="border-collapse:separate;border-spacing:0;border:1px solid {HAIR};border-left:4px solid {ORANGE};border-radius:12px;"><tr><td style="padding:15px 18px;font-family:{SANS};">'
                   f'<div>{_pill(esc(f.get("portal")), ORANGE)} <span style="font-size:12px;color:{SLATE};margin-left:6px;">#{i}</span></div>'
                   f'<div style="font-size:16px;font-weight:700;color:{INK};margin:10px 0 4px;">{esc(plain_reason(f.get("reason")))}</div>'
                   f'<div style="font-size:12px;color:{SLATE};line-height:1.5;">Detail: {esc(f.get("reason"))}</div>'
@@ -452,11 +452,11 @@ def disruption_html(enriched, logo_cid=None):
                  f'<span style="color:{SLATE};font-size:11px;font-weight:600;">THE AIRLINE WROTE</span><br>{esc(a.get("subject"))}{snip}</div>')
         revised = ""
         if a.get("revised_pdf"):
-            revised = (f'<div style="margin-top:10px;background:#eef8f2;border:1px solid #cfe9db;border-radius:10px;padding:10px 13px;'
+            revised = (f'<div style="border-collapse:separate;border-spacing:0;margin-top:10px;background:#eef8f2;border:1px solid #cfe9db;border-radius:10px;padding:10px 13px;'
                        f'font-size:13px;color:{GREEN};line-height:1.5;">&#128206; <b>Draft revised itinerary attached</b> '
                        f'({esc(os.path.basename(a["revised_pdf"]))}). Check it against the airline e-mail before you forward it.</div>')
         cards += (f'<tr><td style="padding:12px 26px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-                  f'style="border:1px solid {HAIR};border-left:5px solid {sev["color"]};border-radius:14px;"><tr><td style="padding:16px 18px;font-family:{SANS};">'
+                  f'style="border-collapse:separate;border-spacing:0;border:1px solid {HAIR};border-left:5px solid {sev["color"]};border-radius:14px;"><tr><td style="padding:16px 18px;font-family:{SANS};">'
                   f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td>{_pill(sev["label"].upper(), sev["color"])}</td>'
                   f'<td align="right" style="font-size:12px;color:{SLATE};">Received {esc(received(a.get("date")))}</td></tr></table>'
                   f'<div style="font-size:17px;font-weight:700;color:{INK};margin-top:11px;">{esc(s["airline"])} — {esc(sev["headline"].lower())}</div>'

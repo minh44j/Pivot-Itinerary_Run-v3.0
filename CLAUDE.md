@@ -158,6 +158,12 @@ proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
 
+- **2026-12-07 (later still) — the confirmation e-mail's flight cards came out SQUARE in the owner's mail app (owner asked for rounded):**
+  The cards already carried `border-radius:12px`, but readers like Outlook default tables to `border-collapse:collapse`, which drops
+  the radius on any box that also has a border (the borderless grey traveller box stayed round, which gave it away). Every bordered,
+  rounded box in `email_templates.py` (flight cards, status bar, alert cards, the shell) now sets `border-collapse:separate;border-spacing:0`.
+  Rendered with tables forced to collapse, before vs after: square -> rounded. E-mail only; the PDF is unchanged. 460 tests pass.
+
 - **2026-12-07 (later) — cabin column never shows a checked-bag weight; "Terminal N/A" no longer printed (same booking, 9KQXYR):**
   Owner's rule: a cabin bag is 7/8/9/10kg — 23kg is checked. Akbar printed Saudia's carry-on as
   `Adult 7KG PC | 1PC IS UP TO 23KG` (the checked rule bled into the cabin cell), so the card read `Cabin 7kg + 23kg`.

@@ -157,3 +157,14 @@ def test_no_serif_and_no_dark_band_in_any_email():
     for h in (T.confirmation_html(_booking(), "", None), T.flags_html([{"portal": "x", "reason": "y", "id": "z"}], None),
               T.disruption_html(en, None)):
         assert "Cormorant" not in h and "linear-gradient" not in h
+
+
+def test_bordered_boxes_stay_rounded_when_a_mail_app_collapses_table_borders():
+    """2026-12-07: Outlook-style readers default tables to border-collapse:collapse, which drops border-radius on any box
+    that also has a border - the flight cards came out square. Every bordered, rounded box must opt out explicitly."""
+    import re
+    import email_templates as T
+    src = open(T.__file__, encoding="utf-8").read()
+    for style in re.findall(r'style="([^"]*)"', src):
+        if re.search(r"border(?:-left)?:\s*1px solid", style) and "border-radius" in style:
+            assert "border-collapse:separate" in style, style
