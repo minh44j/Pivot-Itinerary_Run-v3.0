@@ -227,3 +227,15 @@ def test_every_bangladeshi_and_sri_lankan_airport_has_a_name():
     bd = {"DAC", "CGP", "ZYL", "CXB", "JSR", "RJH", "SPD", "BZL", "IRD"}
     lk = {"CMB", "HRI", "JAF", "RML", "TRR", "BTC", "KCT"}
     assert not (bd | lk) - set(E.AIRPORT_NAMES)
+
+
+def test_core_market_airports_are_all_named():
+    """2026-12-07: owner asked for Turkey, Saudi Arabia, GCC, Pakistan, India, Bangladesh and the Philippines to be complete."""
+    import extractors as E
+    core = ("IST SAW ESB ADB AYT DLM BJV COV KYA ASR TZX GZT DIY ERZ VAN SZF MLX HTY GZP OGU RZV GNY NAV "
+            "RUH JED DMM MED AHB TIF TUU ELQ HAS GIZ YNB AJF EAM BHH ABT ULH RAE TUI URY WAE DWD RAH SHW EJH AQI HOF RSI NUM "
+            "DXB DWC AUH SHJ RKT FJR AAN DOH BAH KWI MCT SLL DQM KHS OHS "
+            "MNL CEB CRK DVO ILO KLO MPH PPS TAG BCD CGY ZAM GES TAC LAO DGT BXU USU TUG DRP SFS "
+            "NMI DXN AYJ HSR CNN").split()
+    assert not set(core) - set(E.AIRPORT_NAMES)
+    assert {"NMI", "DXN", "AYJ", "HSR", "GOP"} <= set(E.INDIA_IATA)
