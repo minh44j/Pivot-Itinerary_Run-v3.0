@@ -164,7 +164,8 @@ proceed with stated assumptions.
   Carrier: Akbar wrapped the cell as `Operated by:Air India Airport , …` / `Express India,`; the airport cut left `Air India` and the
   country strip `Air`. `_akbar_airline` now takes the fare block's carrier when the parsed value is its word-for-word START
   (`Air` / `Air India` -> `Air India Express`). **Later the same evening (owner's request):** the remaining 30 Indian codes were named too, so every code in
-  `INDIA_IATA` now has a name (`AIRPORT_NAMES` 215; a test enforces it). The ticket number is genuinely absent (that ticket's Traveler table has no
+  `INDIA_IATA` now has a name (`AIRPORT_NAMES` 215; a test enforces it). Then all 22 Pakistani airports (15 new: Quetta, Sukkur, Gwadar,
+  Rahim Yar Khan, D.G. Khan, Turbat, Bahawalpur, Gilgit, Skardu, Chitral, D.I. Khan, Panjgur, Moenjodaro, Nawabshah, Hyderabad; 230). The ticket number is genuinely absent (that ticket's Traveler table has no
   "Ticket No." column) — `Not specified` is correct. Replay of all 11 real Akbar PDFs: identical on 10; only this one changed (both
   carriers). Fixture `real_akbar/air_india_express_split_carrier_cell.json`; 462 tests pass.
 

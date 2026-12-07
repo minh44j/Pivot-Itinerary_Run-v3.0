@@ -213,3 +213,10 @@ def test_indian_airports_named_and_kannur_counts_as_india():
 def test_every_indian_airport_has_a_name():
     import extractors as E
     assert not set(E.INDIA_IATA) - set(E.AIRPORT_NAMES)
+
+
+def test_every_pakistani_airport_has_a_name():
+    import extractors as E
+    pk = {"KHI", "LHE", "ISB", "PEW", "MUX", "SKT", "LYP", "UET", "SKZ", "GWD", "RYK", "DEA", "TUK", "BHV", "GIL", "KDU",
+          "CJL", "DSK", "PJG", "MJD", "WNS", "HDD"}
+    assert not pk - set(E.AIRPORT_NAMES)
