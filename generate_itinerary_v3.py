@@ -487,12 +487,37 @@ def _splice_promo(pdf_path: str, promo_pdf_path: str) -> None:
         w.write(fh)
 
 
+# 2026-12-07 OWNER'S RULE (booking 9KQXYR): a cabin bag is a small piece (7, 8, 9 or 10kg in Economy); 23kg is a CHECKED
+# piece. Akbar printed Saudia's carry-on as "Adult 7KG PC | 1PC IS UP TO 23KG" (the checked rule bled into the cabin cell)
+# and the card showed "Cabin 7kg + 23kg" - a 23kg cabin bag nobody has. Weights over CABIN_MAX_KG are dropped from the
+# CABIN column only; if nothing is left the value is N/A (wrong is worse than missing, section 7). Checked is untouched.
+# The limit is 15, not 10: a real Saudia BUSINESS ticket (AS261379552) states a genuine 12kg cabin bag, while every
+# checked-bag weight (20 / 23 / 25 / 30 / 32kg) is still above the line.
+CABIN_MAX_KG = 15
+
+
+def _norm_cabin(v: str, pax_type: str = "") -> str:
+    out = _norm_bag(v, pax_type)
+    parts = out.split(" + ")
+    if not all(re.fullmatch(r"(?:\d+ (?:×|&times;) )?\d+(?:\.\d+)?kg", x) for x in parts):
+        return out                                   # pieces / N/A / dash: nothing to judge
+    keep = [x for x in parts if float(re.search(r"(\d+(?:\.\d+)?)kg$", x).group(1)) <= CABIN_MAX_KG]
+    return " + ".join(keep) if keep else "N/A"
+
+
+# A terminal the source states as "N/A" / "-" / "None" is no terminal: printing "Terminal N/A" under an airport reads as
+# a fault (booking 9KQXYR, 2026-12-07). Treated as empty everywhere, before the backfill can copy it to another leg.
+def _real_terminal(t) -> str:
+    t = str(t or "").strip()
+    return "" if t.lower() in ("n/a", "na", "-", "none", "not specified", "tba") else t
+
+
 def _flight_card(f: dict, multi: bool = False) -> str:
     """One boarding-pass card: route + times on top, perforation, passenger table below."""
     rows, show_cabin, show_checked, show_seat = [], False, False, False
     for p in f.get("pax") or []:
         _pt = p.get("pax_type", "")
-        c = _norm_bag(p.get("cabin_bag", ""), _pt)
+        c = _norm_cabin(p.get("cabin_bag", ""), _pt)
         k = _norm_bag(p.get("checked_bag", ""), _pt)
         s = (p.get("seat") or "").strip()
         # standing rule (unchanged): every fare includes a cabin piece, so a stated checked
@@ -602,6 +627,9 @@ def build_html(data: dict, project_dir: str = None, layout: str = "B", promo_slo
     # on every ticket, which is exactly why the static table is allowed (§8
     # 2026-08-02), and a single-reference booking behaves as it always did.
     _ap_name, _ap_term = {}, {}
+    for grp in seg_groups:
+        for fl in grp.get("flights", []):
+            fl["terminal"], fl["arr_terminal"] = _real_terminal(fl.get("terminal")), _real_terminal(fl.get("arr_terminal"))
     for grp in seg_groups:
         for fl in grp.get("flights", []):
             di, ai = fl.get("dep_iata", ""), fl.get("arr_iata", "")

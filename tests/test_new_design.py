@@ -77,3 +77,20 @@ def test_gold_text_is_the_accessible_ink_not_the_ornament_gold():
     assert "--gold-ink:#85660f" in css
     for sel in (".carrier .a b{color:var(--gold-ink)", ".chip{", ".tc .it h3 em{"):
         assert sel in css
+
+
+# --- 2026-12-07 (booking 9KQXYR): a checked-bag weight is never shown as cabin; "Terminal N/A" is never printed --------
+def test_cabin_column_drops_checked_bag_weights():
+
+    assert G._norm_cabin("Adult 7KG PC | 1PC IS UP TO 23KG") == "7kg"
+    assert G._norm_cabin("7kg + 3kg") == "7kg + 3kg"
+    assert G._norm_cabin("Adult 1Pc : 1 BAG UP TO 12 KG") == "12kg"     # real Saudia Business cabin allowance kept
+    assert G._norm_cabin("2X23 KG") == "N/A" and G._norm_cabin("23kg") == "N/A"
+    assert G._norm_cabin("1 Piece") == "1Pcs" and G._norm_cabin("") == "N/A"
+    assert G._norm_bag("Adult 7KG PC | 1PC IS UP TO 23KG") == "7kg + 23kg"  # checked column unchanged
+
+
+def test_terminal_stated_as_na_is_not_printed():
+
+    assert G._real_terminal("N/A") == "" and G._real_terminal(" na ") == "" and G._real_terminal("-") == ""
+    assert G._real_terminal("2") == "2" and G._real_terminal("North") == "North"
