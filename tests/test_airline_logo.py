@@ -208,3 +208,8 @@ def test_indian_airports_named_and_kannur_counts_as_india():
     assert "CNN" in E.INDIA_IATA
     fl = {"dep_iata": "RUH", "arr_iata": "CNN"}
     assert E.india_arrival({"segments": [{"flights": [fl]}]})
+
+
+def test_every_indian_airport_has_a_name():
+    import extractors as E
+    assert not set(E.INDIA_IATA) - set(E.AIRPORT_NAMES)
