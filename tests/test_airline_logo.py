@@ -199,3 +199,12 @@ def test_an_airport_name_stated_by_the_source_is_not_a_gap():
 def test_gaps_appear_in_the_worth_a_look_points():
     d = {"segments": [{"flights": [_fl("ZZ 100", "RUH", "JED")]}], "passengers": [{"ticket_no": "1"}], "booked_on": "01 Dec 2026"}
     assert any("No airline logo yet for ZZ" in p for p in T.attention_points(d))
+
+
+def test_indian_airports_named_and_kannur_counts_as_india():
+    """2026-12-07 (H6SI3J): Mangaluru showed as a bare city; Kannur was missing from the India-arrival list."""
+    import extractors as E
+    assert E.AIRPORT_NAMES["IXE"] == "Mangaluru International Airport"
+    assert "CNN" in E.INDIA_IATA
+    fl = {"dep_iata": "RUH", "arr_iata": "CNN"}
+    assert E.india_arrival({"segments": [{"flights": [fl]}]})

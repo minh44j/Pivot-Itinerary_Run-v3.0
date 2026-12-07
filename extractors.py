@@ -629,6 +629,11 @@ def _akbar_airline(detail):
         _fw, _vw = _fare.lower().split(), val.lower().split()
         if len(_fw) >= 2 and _fw[0] == _vw[0] and set(_vw) - set(_fw):
             val = _fare
+        # 2026-12-07 (H6SI3J, Air India Express): the "Operated by" cell wrapped as "Air India Airport , ..." /
+        # "Express India," - the airport bleed cut it to "Air India" (and the country strip to "Air"). When what we
+        # parsed is the START of the fare block's carrier, word for word, the fare block's full name is the carrier.
+        elif len(_fw) > len(_vw) and _fw[:len(_vw)] == _vw:
+            val = _fare
     # An airline name is at most a few words; anything longer means the column
     # bled and the tail is not part of the carrier's name.
     return " ".join(val.split()[:4])
@@ -1938,6 +1943,46 @@ AIRPORT_NAMES = {
     "AMD": "Ahmedabad International Airport",
     "GOI": "Dabolim Airport",
     "LKO": "Chaudhary Charan Singh International Airport",
+    # 2026-12-07: H6SI3J showed Mangaluru (IXE) as a bare city — the e-mail's coverage check caught it. Added with the other
+    # Indian airports that have scheduled or international service (official names only; never a terminal).
+    "IXE": "Mangaluru International Airport",
+    "CJB": "Coimbatore International Airport",
+    "TRZ": "Tiruchirappalli International Airport",
+    "IXM": "Madurai Airport",
+    "TCR": "Tuticorin Airport",
+    "TIR": "Tirupati Airport",
+    "VGA": "Vijayawada International Airport",
+    "VTZ": "Visakhapatnam International Airport",
+    "PNQ": "Pune Airport",
+    "GOX": "Manohar International Airport",
+    "NAG": "Dr. Babasaheb Ambedkar International Airport",
+    "IDR": "Devi Ahilya Bai Holkar Airport",
+    "BHO": "Raja Bhoj Airport",
+    "RPR": "Swami Vivekananda Airport",
+    "JAI": "Jaipur International Airport",
+    "UDR": "Maharana Pratap Airport",
+    "JDH": "Jodhpur Airport",
+    "ATQ": "Sri Guru Ram Dass Jee International Airport",
+    "IXC": "Shaheed Bhagat Singh International Airport",
+    "SXR": "Sheikh ul-Alam International Airport",
+    "IXJ": "Jammu Airport",
+    "IXL": "Kushok Bakula Rimpochee Airport",
+    "DED": "Jolly Grant Airport",
+    "VNS": "Lal Bahadur Shastri International Airport",
+    "PAT": "Jay Prakash Narayan Airport",
+    "GAY": "Gaya Airport",
+    "BBI": "Biju Patnaik International Airport",
+    "IXR": "Birsa Munda Airport",
+    "IXB": "Bagdogra Airport",
+    "GAU": "Lokpriya Gopinath Bordoloi International Airport",
+    "IMF": "Bir Tikendrajit International Airport",
+    "IXA": "Maharaja Bir Bikram Airport",
+    "STV": "Surat International Airport",
+    "RAJ": "Rajkot International Airport",
+    "BDQ": "Vadodara Airport",
+    "IXG": "Belagavi Airport",
+    "HBX": "Hubli Airport",
+    "AGR": "Agra Airport",
     "GOP": "Gorakhpur Airport",
     # Elsewhere on the network
     "CAI": "Cairo International Airport",
@@ -2061,6 +2106,7 @@ INDIA_IATA = {
     "DIB", "IXS", "TEZ", "RJA", "VGA", "MYQ", "IXU", "JRH", "DMU", "SHL",
     "AJL", "IXG", "JGA", "PBD", "RAJ", "CDP", "JRG", "GAY", "IXW", "DBR",
     "KUU", "SLV", "AGR", "HJR", "PGH", "SAG", "KLH", "TCR", "BEP", "IXY",
+    "CNN",   # Kannur (2026-12-07): was missing, so a Gulf->Kannur ticket got no Air Suvidha guide
 }
 
 
