@@ -158,6 +158,13 @@ proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
 
+- **2026-12-21 — 8B3BKC (Qatar Airways PKX→DOH→RUH): no name for Beijing Daxing, "beijing" in lower case, and a BLANK carrier:**
+  The e-mail's coverage check flagged PKX; the real ticket showed two more faults. (1) `AIRPORT_NAMES` gains PKX and 24 more
+  Chinese airports + Macau (378). (2) Akbar printed the city `beijing`; `_nice_city` title-cases a city written all in lower case.
+  (3) The cell wrapped as `Operated by:Qatar Airport , …` / `Airways Qatar,`: the airport cut left `Qatar`, the country strip removed
+  it, and the first card had NO carrier. When `_akbar_airline` ends empty, it now takes the fare block's carrier line for that flight.
+  Replay of all 12 real Akbar PDFs: identical on 11; only this one changed. Fixture `real_akbar/qatar_lowercase_city_blank_carrier.json`.
+
 - **2026-12-07 (evening) — H6SI3J (Air India Express HYD→IXE→JED): Mangaluru had no name, the carrier read "Air" / "Air India":**
   The e-mail's coverage check flagged IXE. `AIRPORT_NAMES` gains IXE and 37 more Indian airports with scheduled service (185 now;
   names only). **Kannur (CNN) was missing from `INDIA_IATA`**, so a Gulf→Kannur ticket got no Air Suvidha guide — added.
