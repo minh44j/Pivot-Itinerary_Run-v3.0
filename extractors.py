@@ -634,6 +634,11 @@ def _akbar_airline(detail):
         # parsed is the START of the fare block's carrier, word for word, the fare block's full name is the carrier.
         elif len(_fw) > len(_vw) and _fw[:len(_vw)] == _vw:
             val = _fare
+    # 2026-12-21 (8B3BKC, Qatar Airways PKX->DOH): the cell wrapped as "Operated by:Qatar Airport , ..." / "Airways Qatar,";
+    # the airport cut left "Qatar", which the country strip then removed, so NOTHING was left and the card had no
+    # carrier. When the parse ends empty, the fare block's own carrier line for this flight is the carrier.
+    elif _fm and not val:
+        val = re.sub(r"\s+", " ", _fm.group(1)).strip(" .-")
     # An airline name is at most a few words; anything longer means the column
     # bled and the tail is not part of the carrier's name.
     return " ".join(val.split()[:4])
@@ -1179,6 +1184,9 @@ def extract_akbar(pdf_text, ctx=None):
     def _nice_city(key, iata, detail):
         """Display city. A 2-letter key is a US state ("TX" from "Dallas, TX [DFW]"), not a city: re-read the city instead."""
         name = city2disp.get(key, "")
+        # 2026-12-21 (8B3BKC): Akbar printed "beijing" in lower case; a city written all in lower case is title-cased.
+        if name.islower():
+            name = name.title()
         if name and len(name) <= 2:
             return _city_before(detail, iata) or name
         return name
@@ -2137,6 +2145,32 @@ AIRPORT_NAMES = {
     "MBT": "Moises R. Espinosa Airport",
     "BSO": "Basco Airport",
     "SFS": "Subic Bay International Airport",
+    # China (2026-12-21: 8B3BKC from Beijing Daxing showed the city only)
+    "PKX": "Beijing Daxing International Airport",
+    "SHA": "Shanghai Hongqiao International Airport",
+    "SZX": "Shenzhen Bao'an International Airport",
+    "CTU": "Chengdu Shuangliu International Airport",
+    "TFU": "Chengdu Tianfu International Airport",
+    "CKG": "Chongqing Jiangbei International Airport",
+    "KMG": "Kunming Changshui International Airport",
+    "XIY": "Xi'an Xianyang International Airport",
+    "HGH": "Hangzhou Xiaoshan International Airport",
+    "WUH": "Wuhan Tianhe International Airport",
+    "CSX": "Changsha Huanghua International Airport",
+    "XMN": "Xiamen Gaoqi International Airport",
+    "NKG": "Nanjing Lukou International Airport",
+    "TAO": "Qingdao Jiaodong International Airport",
+    "CGO": "Zhengzhou Xinzheng International Airport",
+    "SYX": "Sanya Phoenix International Airport",
+    "HAK": "Haikou Meilan International Airport",
+    "TSN": "Tianjin Binhai International Airport",
+    "DLC": "Dalian Zhoushuizi International Airport",
+    "SHE": "Shenyang Taoxian International Airport",
+    "HRB": "Harbin Taiping International Airport",
+    "FOC": "Fuzhou Changle International Airport",
+    "NNG": "Nanning Wuxu International Airport",
+    "KWE": "Guiyang Longdongbao International Airport",
+    "MFM": "Macau International Airport",
     # India (airports outside the original India list, incl. new ones: Navi Mumbai, Noida, Ayodhya)
     "HSR": "Rajkot International Airport",
     "NMI": "Navi Mumbai International Airport",

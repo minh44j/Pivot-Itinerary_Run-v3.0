@@ -155,3 +155,11 @@ def test_air_india_express_is_named_in_full_on_both_legs():
     _, d = _run(next(p for p in FIXTURES if p.stem == "air_india_express_split_carrier_cell"))
     assert [f["airline"] for s in d["segments"] for f in s["flights"]] == ["Air India Express", "Air India Express"]
     assert d["passengers"][0]["ticket_no"] == "Not specified"       # this ticket has no Ticket No. column at all
+
+
+# --- Qatar Airways PKX->DOH->RUH (AS262079792, 2026-12-21): carrier cell parsed to nothing, city printed in lower case ----
+def test_qatar_carrier_and_city_case():
+    _, d = _run(next(p for p in FIXTURES if p.stem == "qatar_lowercase_city_blank_carrier"))
+    fl = [f for s in d["segments"] for f in s["flights"]]
+    assert [f["airline"] for f in fl] == ["Qatar Airways", "Qatar Airways"]
+    assert fl[0]["dep_city"] == "Beijing"
