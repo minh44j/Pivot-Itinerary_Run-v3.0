@@ -1,0 +1,147 @@
+{
+  "portal": "Pegasus",
+  "pnr": "PGTST2",
+  "status": "Confirmed",
+  "booked_on": "01 Jan 2026",
+  "passengers": [
+    {
+      "name": "JANE DOE",
+      "ticket_no": "Not specified",
+      "cabin_bag": "1 pc (55x40x23cm)",
+      "checked_bag": "30 kg",
+      "seat": "19F / 13F"
+    }
+  ],
+  "pnrs": [
+    "PGTST2"
+  ],
+  "segments": [
+    {
+      "type": "OUTBOUND",
+      "flights": [
+        {
+          "flight_no": "PC100",
+          "dep_iata": "TST",
+          "arr_iata": "HUB",
+          "dep_time": "02:40",
+          "arr_time": "06:40",
+          "dep_city": "Testcity",
+          "arr_city": "Hubcity",
+          "dep_date": "18 Jul 2026",
+          "arr_date": "18 Jul 2026",
+          "duration": "4H 00M",
+          "airline": "Pegasus",
+          "cabin": "Not specified",
+          "dep_airport": "",
+          "arr_airport": "",
+          "terminal": "",
+          "arr_terminal": "",
+          "pax": [
+            {
+              "name": "JANE DOE",
+              "cabin_bag": "1 pc (55x40x23cm)",
+              "checked_bag": "30 kg",
+              "seat": "19F / 13F"
+            }
+          ]
+        },
+        {
+          "flight_no": "PC200",
+          "dep_iata": "HUB",
+          "arr_iata": "FAR",
+          "dep_time": "13:00",
+          "arr_time": "14:40",
+          "dep_city": "Hubcity",
+          "arr_city": "Farcity",
+          "dep_date": "18 Jul 2026",
+          "arr_date": "18 Jul 2026",
+          "duration": "1H 40M",
+          "airline": "Pegasus",
+          "cabin": "Not specified",
+          "dep_airport": "",
+          "arr_airport": "",
+          "terminal": "",
+          "arr_terminal": "",
+          "pax": [
+            {
+              "name": "JANE DOE",
+              "cabin_bag": "1 pc (55x40x23cm)",
+              "checked_bag": "30 kg",
+              "seat": "19F / 13F"
+            }
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "airport": "HUB",
+          "duration": "6H 20M"
+        }
+      ]
+    },
+    {
+      "type": "INBOUND",
+      "flights": [
+        {
+          "flight_no": "PC201",
+          "dep_iata": "FAR",
+          "arr_iata": "HUB",
+          "dep_time": "08:10",
+          "arr_time": "09:50",
+          "dep_city": "Farcity",
+          "arr_city": "Hubcity",
+          "dep_date": "28 Jul 2026",
+          "arr_date": "28 Jul 2026",
+          "duration": "1H 40M",
+          "airline": "Pegasus",
+          "cabin": "Not specified",
+          "dep_airport": "",
+          "arr_airport": "",
+          "terminal": "",
+          "arr_terminal": "",
+          "pax": [
+            {
+              "name": "JANE DOE",
+              "cabin_bag": "1 pc (55x40x23cm)",
+              "checked_bag": "30 kg",
+              "seat": ""
+            }
+          ]
+        },
+        {
+          "flight_no": "PC7000",
+          "dep_iata": "HUB",
+          "arr_iata": "TST",
+          "dep_time": "13:50",
+          "arr_time": "17:20",
+          "dep_city": "Hubcity",
+          "arr_city": "Testcity",
+          "dep_date": "28 Jul 2026",
+          "arr_date": "28 Jul 2026",
+          "duration": "3H 30M",
+          "airline": "Flynas",
+          "cabin": "Not specified",
+          "dep_airport": "",
+          "arr_airport": "",
+          "terminal": "",
+          "arr_terminal": "",
+          "pax": [
+            {
+              "name": "JANE DOE",
+              "cabin_bag": "1 pc (55x40x23cm)",
+              "checked_bag": "30 kg",
+              "seat": ""
+            }
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "airport": "HUB",
+          "duration": "4H 00M"
+        }
+      ]
+    }
+  ],
+  "journey_type": "Round Trip"
+}

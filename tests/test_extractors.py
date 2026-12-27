@@ -33,6 +33,9 @@ CASES = {
     "ajet_connecting.html":            (E.extract_ajet,    None),
     "alhind_oneway.html":              (E.extract_alhind,  None),
     "pegasus_roundtrip.html":          (E.extract_pegasus, None),
+    # Whole-hour flight ("PC100 4h") followed by "Connection Time: 6h 20m", and a codeshare
+    # leg "Operated by Flynas" (2026-12-27).
+    "pegasus_whole_hour_connection.html": (E.extract_pegasus, None),
     "akbar_oneway.txt":                (E.extract_akbar,   None),
     # Flyadeal F3 — LD-shape (letter-then-digit) IATA designator, value sitting
     # several column-header lines below the "Flight Number" label. Regression
