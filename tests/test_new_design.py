@@ -94,3 +94,23 @@ def test_terminal_stated_as_na_is_not_printed():
 
     assert G._real_terminal("N/A") == "" and G._real_terminal(" na ") == "" and G._real_terminal("-") == ""
     assert G._real_terminal("2") == "2" and G._real_terminal("North") == "North"
+
+
+# --- 2026-12-27: static Inter instances keep the PDF ~150 KB instead of ~360 KB (Chromium cannot embed a variable font) ---
+def test_every_static_font_pair_has_both_subsets():
+    for w, o in G.STATIC_FONT_PAIRS:
+        for sub in ("latin", "latin-ext"):
+            assert (G._STATIC_FONT_DIR / G._static_font_name(sub, w, o)).exists(), (sub, w, o)
+
+
+def test_static_font_css_offers_every_pair_with_matching_keys():
+    css, keys = G._static_font_css()
+    assert len(keys) == len(G.STATIC_FONT_PAIRS)
+    assert "700|32" in keys and "600|14.5" in keys            # the key format the render-time script builds
+    assert css.count("@font-face") == 2 * len(G.STATIC_FONT_PAIRS)
+
+
+def test_build_html_itself_is_unchanged_by_the_static_fonts():
+    """The swap happens only at render time; the HTML (and every test that reads it) keeps the variable face."""
+    html = G.build_html({"pnr": "AAA111", "passengers": [{"name": "Mr. A B", "ticket_no": "1"}], "segments": []})
+    assert "InterS" not in html

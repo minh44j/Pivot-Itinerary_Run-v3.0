@@ -292,6 +292,64 @@ def _font_face_css(subsets=("latin-ext", "latin")) -> str:
     return "".join(out)
 
 
+# ── Static Inter instances for the PDF (2026-12-27: itinerary ~360 KB -> ~150 KB) ─────────────
+# Chromium's PDF writer cannot embed a VARIABLE font: it drew every Inter glyph as vector paths (Type 3),
+# ~280 KB of a 360 KB itinerary. At render time each element is switched to a STATIC instance cut from the
+# same masters at its exact weight and optical size (opsz follows font-size, clamped 14..32, exactly as
+# font-optical-sizing:auto does), which embeds as a normal subset font - same shapes, same metrics.
+# The variable face stays behind it in the font stack, so a pair with no instance file renders exactly as
+# before (just larger). build_html() is untouched: the swap happens only in _render_pdf().
+# Pairs measured from every itinerary, Terms, promo and footer text (tools/build_static_fonts.py makes them).
+_STATIC_FONT_DIR = _FONT_DIR / "static"
+STATIC_FONT_PAIRS = {
+    (400, 14), (500, 14), (600, 14), (650, 14), (700, 14),
+    (600, 14.5), (650, 15), (700, 15), (400, 15.5), (650, 16), (800, 17), (500, 18), (800, 18),
+    (400, 20), (700, 20), (400, 21), (700, 21), (400, 22), (700, 22), (700, 25), (400, 32), (700, 32),
+}
+
+
+def _static_font_name(subset: str, weight: int, opsz: float) -> str:
+    return f"inter-{subset}-w{weight}-o{opsz:g}.woff2"
+
+
+def _static_font_css() -> tuple:
+    """(@font-face CSS, list of available 'w|o' keys). Empty when the instance files are missing."""
+    css, keys = [], set()
+    for w, o in sorted(STATIC_FONT_PAIRS):
+        for sub in ("latin-ext", "latin"):
+            p = _STATIC_FONT_DIR / _static_font_name(sub, w, o)
+            if not p.exists():
+                continue
+            b64 = base64.b64encode(p.read_bytes()).decode()
+            css.append(f"@font-face{{font-family:'InterS{w}o{o:g}';font-style:normal;font-weight:{w};font-display:block;"
+                       f"src:url(data:font/woff2;base64,{b64}) format('woff2');unicode-range:{_FONT_RANGES[sub]};}}")
+            keys.add(f"{w}|{o:g}")
+    return "".join(css), sorted(keys)
+
+
+# Switches each Inter element to its static instance; leaves anything without an instance on the variable face.
+_STATIC_FONT_JS = """(keys) => { const have = new Set(keys);
+  for (const el of document.querySelectorAll('body, body *')) {
+    const cs = getComputedStyle(el); if (!/Inter/.test(cs.fontFamily) || cs.fontStyle !== 'normal') continue;
+    const o = +Math.max(14, Math.min(32, parseFloat(cs.fontSize))).toFixed(1), w = cs.fontWeight, k = w + '|' + o;
+    if (have.has(k)) el.style.fontFamily = `'InterS${w}o${o}', ` + cs.fontFamily;
+  }
+  return document.fonts.ready.then(() => true); }"""
+
+
+def _use_static_fonts(page, html_path: str) -> None:
+    """Load the page with static Inter instances swapped in. Any failure leaves the page as it was (variable font)."""
+    try:
+        css, keys = _static_font_css()
+        if not keys:
+            return
+        page.add_style_tag(content=css)
+        page.evaluate(_STATIC_FONT_JS, keys)
+    except Exception as e:                           # a smaller file is never worth a broken itinerary
+        print(f"static fonts skipped ({type(e).__name__}); keeping the variable font")
+        page.goto(f"file://{html_path}", wait_until="networkidle")
+
+
 # ── Airline logos (flight card, centre) ──────────────────────────────────────
 # One trimmed PNG per airline in assets/airlines/<IATA>.png, inlined as base64 (no network at render).
 # An airline WITHOUT a file shows its bold code instead - never a wrong or guessed logo (see the README
@@ -827,6 +885,7 @@ def _render_pdf(booking_data: dict, out_dir: str, project_dir: str, code: str) -
             page = browser.new_page()
             page.emulate_media(media="screen")
             page.goto(f"file://{f.name}", wait_until="networkidle")
+            _use_static_fonts(page, f.name)
             page.pdf(path=str(pdf_path), format="A4", print_background=True,
                      display_header_footer=True, header_template="<span></span>",
                      footer_template=_footer_template(pnr_display),
@@ -842,6 +901,7 @@ def _render_pdf(booking_data: dict, out_dir: str, project_dir: str, code: str) -
                 pp = browser.new_page()
                 pp.emulate_media(media="screen")
                 pp.goto(f"file://{promo_html_path}", wait_until="networkidle")
+                _use_static_fonts(pp, promo_html_path)
                 pp.pdf(path=promo_pdf, format="A4", print_background=True,
                        margin={"top": "0", "bottom": "0", "left": "0", "right": "0"})
                 pp.close()

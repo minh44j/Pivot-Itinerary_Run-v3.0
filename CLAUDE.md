@@ -169,6 +169,19 @@ proceed with stated assumptions.
   **Not changed, owner to decide:** newer Pegasus e-mails DO state terminals (`T5`, `Main Terminal`), which are not read; and seats print as
   `19F / 13F` on both legs instead of one per leg.
 
+- **2026-12-27 — PDFs ~58% lighter (≈360 KB → ≈150 KB): Chromium cannot embed a VARIABLE font:**
+  Owner asked to cut the ~360 KB itinerary. Measured on a real PDF (VYS3KC): **Chromium's PDF writer draws every glyph of a
+  variable font as a vector path (Type 3)** — 412 glyph drawings in 37 font copies, ~176 KB plus ~100 KB of object overhead, i.e.
+  ~3/4 of the file; the logo (39 KB), an airline logo (15 KB) and the rest were small. Fix: **44 static Inter instances**
+  (`assets/fonts/static/`, 1.4 MB in the repo, cut from the SAME masters by `tools/build_static_fonts.py`) at the exact
+  (weight, optical size) pairs the pages use (`STATIC_FONT_PAIRS`; opsz = font-size clamped 14..32, exactly what
+  `font-optical-sizing:auto` does). In `_render_pdf` only, `_use_static_fonts()` adds the faces and a script points each Inter
+  element at its instance, keeping the variable face behind it — **`build_html()` is unchanged**, so nothing else moves. Any
+  failure, or missing files, renders exactly as before (verified: 412 KB with the folder removed). Pixel comparison against the
+  old render on 3 real bookings: same page counts, same line breaks and positions; only anti-aliasing at letter edges differs
+  (Type 3 paths vs hinted TrueType). Results: 362 → 152 KB, 385 → 170 KB, 412 → 181 KB. ~8 KB of footer/page-number glyphs
+  stay Type 3. Not done (owner's call): the 256 px logo could drop to 128 px (~30 KB more). 484 tests pass.
+
 - **2026-12-21 — 8B3BKC (Qatar Airways PKX→DOH→RUH): no name for Beijing Daxing, "beijing" in lower case, and a BLANK carrier:**
   The e-mail's coverage check flagged PKX; the real ticket showed two more faults. (1) `AIRPORT_NAMES` gains PKX and 24 more
   Chinese airports + Macau (378). (2) Akbar printed the city `beijing`; `_nice_city` title-cases a city written all in lower case.
