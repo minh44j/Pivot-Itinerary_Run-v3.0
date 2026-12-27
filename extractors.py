@@ -1497,6 +1497,19 @@ def apply_flight_change(booking, change):
 # ═════════════════════════════════════════════════════════════════════════
 # 4. PEGASUS — HTML email; handles BOTH simple and connecting layouts.
 # ═════════════════════════════════════════════════════════════════════════
+def _pegasus_duration(chunk):
+    """The flight's OWN duration. Pegasus drops the minutes on a whole-hour flight
+    ("PC100 4h"), and the "Connection Time: 6h 20m" line follows in the same chunk -
+    so an "Xh Ym"-only search returned the LAYOVER as the flight time (2026-12-27).
+    Connection lines are removed first; an hour-only value reads as "4H 00M"."""
+    own = re.sub(r"(?i)connection\s*time\s*:?\s*(?:\d+\s*h)?\s*(?:\d+\s*m)?\b", " ", chunk)
+    full = _m(own, r"(\d+\s*[Hh]\s*\d+\s*[Mm])")
+    if full:
+        return _norm_dur(full)
+    hours = re.search(r"(?m)^(?:\s*PC\s?\d{2,4})?\s*(\d{1,2})\s*[Hh]\s*$", own)
+    return f"{int(hours.group(1))}H 00M" if hours else ""
+
+
 def _pegasus_section_flights(sec, sec_date):
     flights = []
     codes = list(re.finditer(r"\bPC\s?\d{2,4}\b", sec))
@@ -1505,7 +1518,9 @@ def _pegasus_section_flights(sec, sec_date):
         iatas = re.findall(r"(?m)^\s*([A-Z]{3})\s*$", chunk)
         times = re.findall(r"\b(\d{1,2}:\d{2})\b", chunk)
         cities = [_city(c) for c in re.findall(r"(?m)^\s*([A-Za-z][^\n]*?\s-\s[^\n]+?)\s*$", chunk)]
-        dur = _norm_dur(_m(chunk, r"(\d+\s*[Hh]\s*\d+\s*[Mm])"))
+        dur = _pegasus_duration(chunk)
+        # Codeshare: "PC100 / XY200 3h 50m Operated by <carrier>" - the ticket names who flies it.
+        operator = _m(chunk.split("\n", 1)[0], r"(?i)\bOperated\s+by\s*:?\s*([A-Za-z][A-Za-z .&'-]{1,40}?)\s*$")
         if len(iatas) >= 2 and len(times) >= 2:
             flights.append({
                 "flight_no": re.sub(r"\s+", "", mo.group(0)),
@@ -1513,7 +1528,7 @@ def _pegasus_section_flights(sec, sec_date):
                 "dep_time": times[0], "arr_time": times[1],
                 "dep_city": cities[0] if cities else "", "arr_city": cities[1] if len(cities) > 1 else "",
                 "dep_date": sec_date, "arr_date": sec_date,
-                "duration": dur, "airline": "Pegasus", "cabin": "Not specified",
+                "duration": dur, "airline": operator or "Pegasus", "cabin": "Not specified",
                 # Pegasus tickets carry no terminal data — both keys emitted blank
                 # so every portal exposes the same flight-dict schema.
                 "dep_airport": "", "arr_airport": "", "terminal": "", "arr_terminal": "",
