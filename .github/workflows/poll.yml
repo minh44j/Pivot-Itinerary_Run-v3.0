@@ -68,6 +68,10 @@ jobs:
 
       - name: Install Playwright Chromium
         run: |
+          # The runner image ships Microsoft's package list, which nothing here
+          # uses. When that server answers 403, "apt-get update" fails and takes
+          # the whole poll down (4 runs, 20-21 Dec 2026), so drop it first.
+          sudo grep -rlsF packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
           # Retry as well, so a transient refusal on a cache miss does not fail
           # the run. Exits as soon as one attempt succeeds.
           for i in 1 2 3; do
