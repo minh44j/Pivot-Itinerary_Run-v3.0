@@ -86,10 +86,18 @@ def background_b64(project_dir=None) -> str:
     return ""
 
 
-def promo_html(code: str, font_css: str, logo_b64: str, bg_b64: str, hotline: str, email: str, website: str) -> str:
-    """One A4 page, full bleed. Everything but the picture is live text (Inter, regular-weight headings)."""
-    tile = (f'<div class="tile"><img src="data:image/png;base64,{logo_b64}" alt="Pivot Travel Management"></div>'
-            if logo_b64 else "")
+def promo_html(code: str, font_css: str, logo_b64: str, bg_b64: str, hotline: str, email: str, website: str,
+               feather_b64: str = "") -> str:
+    """One A4 page, full bleed. Everything but the picture is live text (Inter, regular-weight headings).
+    2026-12-29: the brand is the owner's stacked lockup (silver feather + Pivot / Travel / Management), as on the
+    itinerary; without the feather file it falls back to the old feather-on-dark-tile."""
+    if feather_b64:
+        tile = f'<img class="feather" src="data:image/png;base64,{feather_b64}" alt="Pivot Travel Management">'
+        wm = '<div class="wm stack"><b>Pivot</b><br><span class="tm">Travel<br>Management</span></div>'
+    else:
+        tile = (f'<div class="tile"><img src="data:image/png;base64,{logo_b64}" alt="Pivot Travel Management"></div>'
+                if logo_b64 else "")
+        wm = '<div class="wm"><b>Pivot</b> Travel Management</div>'
     return f'''<!doctype html><html><head><meta charset="utf-8"><title>Pivot — travel services</title><style>{font_css}
 :root{{--ink:#1d1d1f}}
 *{{box-sizing:border-box;margin:0;padding:0}} @page{{size:A4;margin:0}}
@@ -101,6 +109,7 @@ body{{font-family:'Inter',-apple-system,Arial,sans-serif;font-optical-sizing:aut
 .brand{{top:44px;display:flex;align-items:center;gap:12px}}
 .tile{{width:46px;height:46px;border-radius:11px;background:linear-gradient(160deg,#323234,#0e0e0f);display:flex;align-items:center;justify-content:center;outline:1px solid rgba(201,168,76,.6);outline-offset:-1px}}
 .tile img{{height:27px;width:auto}} .wm{{font-size:21px;font-weight:400;letter-spacing:-.4px;line-height:1}} .wm b{{font-weight:700}}
+.feather{{height:56px;width:auto;display:block}} .wm.stack{{font-size:16px;letter-spacing:-.3px;line-height:1.02;top:auto}} .wm .tm{{color:#8a6a3a}}
 h1{{top:112px;font-size:51px;line-height:1.04;font-weight:400;letter-spacing:-1.8px}} h1 em{{font-style:normal;color:#a87a18}}
 .msg{{top:322px;padding-left:17px;border-left:3px solid #b98a1f;width:690px;left:45px}}
 .msg h3{{font-size:20px;font-weight:400;letter-spacing:-.3px;line-height:1.25}}
@@ -116,7 +125,7 @@ h1{{top:112px;font-size:51px;line-height:1.04;font-weight:400;letter-spacing:-1.
 .addr{{top:1022px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14.5px;font-weight:600}}
 .tc{{top:1062px;text-align:center;font-size:7.5px;line-height:1.45;color:#8a8f96}}
 </style></head><body><div class="page"><div class="bg"></div>
-<div class="abs brand">{tile}<div class="wm"><b>Pivot</b> Travel Management</div></div>
+<div class="abs brand">{tile}{wm}</div>
 <h1 class="abs">Thanks for choosing<br>Pivot as your<br><em>travel partner.</em></h1>
 <div class="msg abs"><h3>Wishing you a pleasant and comfortable journey!</h3>
 <p>Whether you need a private chauffeur, airport transfers, corporate or group travel arrangements, premium Umrah packages, visa assistance or any other travel service, Pivot is here to take care of it.</p>
