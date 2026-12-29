@@ -70,6 +70,8 @@ def _find(name):
 
 # 256px copy of the brand logo (the 1750px master is 1.1 MB and the guide shows it at ~26px); falls back to the master.
 LOGO_B64  = _b64(_find("assets/logo_256.png")) if _find("assets/logo_256.png").exists() else _b64(_find("logo.png"))
+# 2026-12-29: the owner's stacked lockup - the silver feather alone (cut from assets/brand/pivot_logo_lockup.webp).
+FEATHER_B64 = _b64(_find("assets/brand/feather_200.png")) if _find("assets/brand/feather_200.png").exists() else ""
 MOCA_B64  = _b64(_find("moca_logo.png"))     # optional — text fallback if absent
 MOHFW_B64 = _b64(_find("mohfw_logo.png"))    # optional — text fallback if absent
 
@@ -93,13 +95,18 @@ def icon(name, cls="ic"):
 def header():
     """Light masthead — same treatment as the itinerary: feather logo on a small dark tile
     beside the Inter wordmark, a gold rule, then the document title below."""
-    brand = (f'<img class="logo-img" src="data:image/png;base64,{LOGO_B64}" alt="Pivot">'
-             if LOGO_B64 else "")
+    if FEATHER_B64:
+        brand = f'<img class="feather" src="data:image/png;base64,{FEATHER_B64}" alt="Pivot">'
+        name = '<span class="company-name stack"><b>Pivot</b><br><span class="tm">Travel<br>Management</span></span>'
+    else:
+        brand = (f'<img class="logo-img" src="data:image/png;base64,{LOGO_B64}" alt="Pivot">'
+                 if LOGO_B64 else "")
+        name = '<span class="company-name"><b>Pivot</b> Travel Management</span>'
     return f"""
   <div class="header">
     <div class="brand-row">
       {brand}
-      <span class="company-name"><b>Pivot</b> Travel Management</span>
+      {name}
     </div>
     <div class="header-divider"></div>
     <div class="doc-row">
@@ -278,6 +285,9 @@ body {{ font-family: 'Inter', Helvetica, Arial, sans-serif; background: #fff; co
   background: linear-gradient(160deg, #323234, #0e0e0f); display: block; flex-shrink: 0; }}
 .company-name b {{ font-weight: 700; }}
 .company-name {{ font-size: 22px; font-weight: 400; letter-spacing: -0.4px; color: var(--ink); }}
+.feather {{ height: 60px; width: auto; display: block; flex-shrink: 0; }}
+.company-name.stack {{ font-size: 17px; letter-spacing: -0.3px; line-height: 1.02; }}
+.company-name .tm {{ color: #8a6a3a; }}
 .header-divider {{ height: 1px; margin: 14px 0 12px; background: var(--bd); }}
 .doc-row {{ text-align: left; }}
 .doc-title {{ font-size: 30px; font-weight: 700; letter-spacing: -0.8px; color: var(--ink); line-height: 1; }}

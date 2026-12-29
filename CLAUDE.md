@@ -45,7 +45,7 @@ Two ways it runs:
 | `generate_itinerary_v3.py` | **Design engine.** Builds the HTML and renders the A4 PDF via Playwright/Chromium. Contains the whole locked visual design + pagination. |
 | `extractors.py` | **Portal parsers.** One `extract_*()` per portal + `qc_check()` + `PORTALS` registry. |
 | `main.py` | Cloud runner (Gmail scan → extract → render → email). Public repo, so it deliberately strips PNRs/IDs from its Action-log summary. |
-| `logo.png` | Brand logo master (feather mark, 1750px). Rendered as-is — do NOT apply a brightness/invert filter. PDFs embed the 256px copy `assets/logo_256.png` (§8 2026-12-02); `logo_email.png` (120px) is the e-mail copy. |
+| `assets/brand/` | **Brand logo since 2026-12-29:** `pivot_logo_lockup.webp` (owner's master: silver feather + Pivot / Travel / Management, gold `#8A6A3A`), `feather_200.png` (PDFs) and `feather_email.png` (e-mails), both cut from it. The words are live Inter text. The old feather-on-dark-tile files (`logo.png`, `assets/logo_256.png`, `logo_email.png`) are fallbacks only. |
 | `PROJECT_INSTRUCTIONS.md`, `AGENTS.md` | Longer-form spec (kept in sync with this file). |
 
 ## 4. Portals (source of truth per portal)
@@ -71,9 +71,9 @@ line, the logo ring); gold **text** is `#85660f` (5.4:1). Every text style passe
 the page is smaller than 10px except the footer (8.5px). Chosen by the owner from rendered candidates
 (three layouts and a refresh were drawn through the real engine first); applied the same day.
 
-- **Masthead:** one quiet line. The feather logo sits in a small dark rounded **tile** (the mark is
-  light-on-dark, so it needs a dark ground; no brightness/invert filter, §3) beside the wordmark
-  (`Pivot` 700 / `Travel Management` 400). Right-aligned stack: the document label (`_DOC_STATE`, tinted
+- **Masthead (2026-12-29, owner's "B stacked"):** the **silver feather** on the white page (no tile) beside the stacked wordmark
+  `Pivot` (700, ink) / `Travel` / `Management` (400, gold `#8A6A3A`, 17px, line-height 1.02); feather 60px tall. The SAME lockup is on
+  the promo page, the Air Suvidha guide and the three e-mails. Missing feather file -> the old dark tile + one-line wordmark. Right-aligned stack: the document label (`_DOC_STATE`, tinted
   by `ink`), `Issued <date> · <HH:MM> AST[ · Revision N]`, and `COMPANY_HOTLINE · HEADER_EMAIL` on its
   own line. **There is no dark header band and no dark footer band** — the "black trim" went at the
   owner's request.
@@ -157,6 +157,16 @@ cross-checked (weekday vs date, duration vs local times). Build only once the ga
 proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
+
+- **2026-12-29 — new brand logo everywhere: silver feather + stacked "Pivot / Travel / Management" (owner chose B from rendered samples, confirmed twice):**
+  The owner supplied the lockup (transparent WebP). Two headers were drawn through the real generator — A one line, B stacked — and the owner
+  chose B, then confirmed "apply B everywhere". The dark tile is retired: the feather (cut from the master, `assets/brand/feather_200.png`)
+  sits on white beside the live-text wordmark, gold taken from the logo itself (`#8A6A3A`, ~5:1 on white, passes AA). Applied to the
+  itinerary (`_feather_b64`, `.feather`, `.wordmark .tm`), the promo page (`promo_html(..., feather_b64=)`), the Air Suvidha guide
+  (`FEATHER_B64`; PDF regenerated: 1 page, 304 -> 288 KB) and the e-mail header (`email_templates._logo`/`_shell`; `main._email_logo_bytes`
+  prefers `assets/brand/feather_email.png`). Every place falls back to the old tile when the feather file is missing. **Page counts: identical
+  on all 12 real Akbar bookings** (the taller header was the one risk; checked before asking). The new 16/17px wordmark weights were added to
+  `STATIC_FONT_PAIRS` (52 instances) so they embed compactly: itineraries are now 123-169 KB. 487 tests pass.
 
 - **2026-12-27 — Pegasus: the LAYOVER was printed as the flight time, and a Flynas codeshare as "Operated by Pegasus" (weekly check):**
   Nothing had flagged; found by reading the week's delivered itineraries against the real tickets. (1) Pegasus drops the minutes on a

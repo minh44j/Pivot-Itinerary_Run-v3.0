@@ -65,14 +65,13 @@ def received(date_header):
 def _logo(logo_cid):
     if not logo_cid:
         return ""
-    return (f'<td style="width:42px;padding:0 12px 0 0;vertical-align:middle;">'
-            f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-            f'<td style="background:#1e1e20;border-radius:11px;padding:7px;line-height:0;">'
-            f'<img src="cid:{logo_cid}" width="28" height="28" alt="Pivot" style="display:block;border:0;"></td></tr></table></td>')
+    # 2026-12-29: the owner's lockup - the silver feather on white (no dark tile), as on the itinerary.
+    return (f'<td style="width:26px;padding:0 12px 0 0;vertical-align:middle;line-height:0;">'
+            f'<img src="cid:{logo_cid}" width="26" height="48" alt="Pivot" style="display:block;border:0;"></td>')
 
 
 def _shell(inner, logo_cid, title, preheader="", width=620):
-    """White card on a neutral page: masthead (logo tile + wordmark + gold rule) · inner · footer."""
+    """White card on a neutral page: masthead (feather + stacked wordmark + gold rule) · inner · footer."""
     pre = (f'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{esc(preheader, "")}</div>'
            if preheader else "")
     return f'''<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -83,7 +82,7 @@ def _shell(inner, logo_cid, title, preheader="", width=620):
 <table role="presentation" width="{width}" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0;max-width:{width}px;width:100%;background:#ffffff;border:1px solid {HAIR};border-radius:16px;overflow:hidden;">
 <tr><td style="padding:18px 26px 14px;border-bottom:2px solid {GOLD};">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>{_logo(logo_cid)}
-<td style="vertical-align:middle;font-family:{SANS};font-size:19px;letter-spacing:-.3px;color:{INK};"><b>Pivot</b> Travel Management</td></tr></table>
+<td style="vertical-align:middle;font-family:{SANS};font-size:15px;line-height:1.05;letter-spacing:-.2px;color:{INK};"><b>Pivot</b><br><span style="color:#8a6a3a;">Travel<br>Management</span></td></tr></table>
 </td></tr>
 {inner}
 <tr><td style="border-top:1px solid {HAIR};padding:13px 26px;font-family:{SANS};font-size:11px;color:{SLATE};letter-spacing:.6px;">

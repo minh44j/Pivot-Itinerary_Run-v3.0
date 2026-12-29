@@ -114,3 +114,25 @@ def test_build_html_itself_is_unchanged_by_the_static_fonts():
     """The swap happens only at render time; the HTML (and every test that reads it) keeps the variable face."""
     html = G.build_html({"pnr": "AAA111", "passengers": [{"name": "Mr. A B", "ticket_no": "1"}], "segments": []})
     assert "InterS" not in html
+
+
+# --- 2026-12-29: the owner's stacked lockup (silver feather + Pivot / Travel / Management) replaces the dark tile ---
+def test_masthead_uses_the_feather_and_the_stacked_gold_wordmark():
+    html = G.build_html({"pnr": "AAA111", "passengers": [{"name": "Mr. A B", "ticket_no": "1"}], "segments": []})
+    assert 'class="feather"' in html and 'class="tile"' not in html
+    assert '<b>Pivot</b><br><span class="tm">Travel<br>Management</span>' in html
+    assert ".wordmark .tm{color:#8a6a3a}" in html
+
+
+def test_masthead_falls_back_to_the_tile_without_the_feather_file(monkeypatch):
+    monkeypatch.setattr(G, "_feather_b64", lambda *a, **k: "")
+    html = G.build_html({"pnr": "AAA111", "passengers": [{"name": "Mr. A B", "ticket_no": "1"}], "segments": []})
+    assert 'class="tile"' in html and 'class="feather"' not in html
+
+
+def test_email_header_and_promo_use_the_same_lockup():
+    import email_templates as T, promo_page
+    html = T._shell("", "logo", "t")
+    assert 'width="26" height="48"' in html and "Travel<br>Management" in html and "#1e1e20" not in html
+    page = promo_page.promo_html("ABCD123EF", "", "", "", "h", "e", "w", feather_b64="AAAA")
+    assert 'class="feather"' in page and "Travel<br>Management" in page

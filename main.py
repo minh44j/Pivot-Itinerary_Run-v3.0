@@ -540,7 +540,7 @@ def _email_logo_bytes():
     global _EMAIL_LOGO
     if _EMAIL_LOGO is None:
         _EMAIL_LOGO = b""
-        for name in ("logo_email.png", "logo.png"):
+        for name in (os.path.join("assets", "brand", "feather_email.png"), "logo_email.png", "logo.png"):
             try:
                 with open(os.path.join(PROJECT_DIR, name), "rb") as f:
                     _EMAIL_LOGO = f.read()

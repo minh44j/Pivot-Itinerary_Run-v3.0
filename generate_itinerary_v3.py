@@ -271,6 +271,15 @@ _DOC_STATE = {
 # Terms-page address line: the short form printed there since the T&C page existed.
 COMPANY_ADDRESS_SHORT = "Suite 20, 2762 Ibn Al Anbari Street, Al Amal District, Riyadh, Kingdom of Saudi Arabia"
 
+def _feather_b64(project_dir: str = None) -> str:
+    """The brand feather alone (assets/brand/feather_200.png, cut from the owner's 2026-12-29 lockup). '' if missing."""
+    for base in ([Path(project_dir)] if project_dir else []) + [Path(__file__).parent]:
+        p = base / "assets" / "brand" / "feather_200.png"
+        if p.exists():
+            return base64.b64encode(p.read_bytes()).decode()
+    return ""
+
+
 # ── Fonts ────────────────────────────────────────────────────────────────────
 # Inter (variable: optical size + weight), inlined as base64 so a render needs no network and
 # cannot silently fall back to a system face. Latin-ext carries the Turkish letters in names.
@@ -304,6 +313,7 @@ _STATIC_FONT_DIR = _FONT_DIR / "static"
 STATIC_FONT_PAIRS = {
     (400, 14), (500, 14), (600, 14), (650, 14), (700, 14),
     (600, 14.5), (650, 15), (700, 15), (400, 15.5), (650, 16), (800, 17), (500, 18), (800, 18),
+    (400, 16), (700, 16), (400, 17), (700, 17),   # 16/17: the stacked brand wordmark (2026-12-29)
     (400, 20), (700, 20), (400, 21), (700, 21), (400, 22), (700, 22), (700, 25), (400, 32), (700, 32),
 }
 
@@ -446,8 +456,10 @@ body{font-family:'Inter',-apple-system,'Helvetica Neue',Arial,sans-serif;color:v
 .tile{width:42px;height:42px;border-radius:10px;background:linear-gradient(160deg,#323234,#0e0e0f);display:flex;align-items:center;
       justify-content:center;outline:1px solid rgba(201,168,76,.55);outline-offset:-1px;flex:none}
 .tile img{height:25px;width:auto}
-.wordmark{font-size:22px;font-weight:400;letter-spacing:-.4px;color:var(--ink);line-height:1}
+.feather{height:60px;width:auto;flex:none;display:block}
+.wordmark{font-size:17px;font-weight:400;letter-spacing:-.3px;color:var(--ink);line-height:1.02}
 .wordmark b{font-weight:700}
+.wordmark .tm{color:#8a6a3a}
 .doc{text-align:right;line-height:1.35}
 .doc-state{font-size:12.5px;font-weight:650}
 .doc-meta{font-size:10.5px;color:var(--sec)}
@@ -756,9 +768,16 @@ def build_html(data: dict, project_dir: str = None, layout: str = "B", promo_slo
     except (TypeError, ValueError):
         _rev = 0
     _rev_stamp = f" &middot; Revision {_rev}" if _rev > 1 else ""
-    logo_b64 = _logo_b64(project_dir)
-    tile = (f'<div class="tile"><img src="data:image/png;base64,{logo_b64}" alt="Pivot Travel Management"></div>'
-            if logo_b64 else "")
+    # 2026-12-29 (owner chose "B stacked" from rendered samples, confirmed twice): the silver feather on the white page
+    # (no dark tile) beside Pivot / Travel / Management on three lines, the last two in the logo's own gold #8A6A3A.
+    # The words are live text. No feather file -> the old feather-on-dark-tile, so a missing asset never blanks the brand.
+    feather = _feather_b64(project_dir)
+    if feather:
+        tile = f'<img class="feather" src="data:image/png;base64,{feather}" alt="Pivot Travel Management">'
+    else:
+        logo_b64 = _logo_b64(project_dir)
+        tile = (f'<div class="tile"><img src="data:image/png;base64,{logo_b64}" alt="Pivot Travel Management"></div>'
+                if logo_b64 else "")
     multi = len(refs) > 1
     pnr_label_s = "PNR references" if multi else "PNR reference"
     pnr_px = 54 if len(pnr_display) <= 7 else (46 if len(pnr_display) <= 9 else 38)
@@ -806,7 +825,7 @@ def build_html(data: dict, project_dir: str = None, layout: str = "B", promo_slo
 {font_link}<style>{font_css}{_CSS}</style>
 </head>
 <body>
-<div class="top"><div class="brand">{tile}<div class="wordmark"><b>Pivot</b> Travel Management</div></div>
+<div class="top"><div class="brand">{tile}<div class="wordmark"><b>Pivot</b><br><span class="tm">Travel<br>Management</span></div></div>
   <div class="doc"><div class="doc-state" style="color:{_st['ink']};">{_st['label']}</div>
   <div class="doc-meta">Issued {_issued_stamp()}{_rev_stamp}</div>
   <div class="doc-meta">{COMPANY_HOTLINE} &middot; {HEADER_EMAIL}</div></div></div>
@@ -895,7 +914,7 @@ def _render_pdf(booking_data: dict, out_dir: str, project_dir: str, code: str) -
                 pf = tempfile.NamedTemporaryFile(suffix=".html", delete=False, mode="w", encoding="utf-8")
                 pf.write(promo_page.promo_html(code, _font_face_css(("latin-ext", "latin")), _logo_b64(project_dir),
                                                promo_page.background_b64(project_dir), COMPANY_HOTLINE,
-                                               COMPANY_EMAIL, COMPANY_WEBSITE))
+                                               COMPANY_EMAIL, COMPANY_WEBSITE, _feather_b64(project_dir)))
                 pf.close()
                 promo_html_path, promo_pdf = pf.name, pf.name + ".pdf"
                 pp = browser.new_page()
