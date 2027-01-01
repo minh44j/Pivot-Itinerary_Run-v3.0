@@ -168,6 +168,13 @@ proceed with stated assumptions.
   this column too, and gives the same names). Two scrubbed fixtures, `tests/test_akbar_meal_column.py`; 509 tests pass.
   Not a bug: a third old flag's first ticket PDF has an EMPTY Traveler table; refusing it was right.
 
+- **2027-01-01 — Pivot OS link RETIRED (owner: "no more required, take it off"):**
+  Removed the webhook sender, the one-off backfill, `extractors.pivot_os_payload`, the `pivot_os_sync` tally in the run summary,
+  the "Pivot OS wire test" and "Pivot OS backfill" workflows, `tools/pivot_os_selftest.py`, the three `PIVOT_OS_*.md` documents
+  and the `PIVOT_OS_*` variables in `poll.yml`. Itineraries, e-mails and Drive uploads are unchanged. **Nothing is sent to Pivot OS
+  any more; do not report a missing sync as an error.** Older entries below that mention Pivot OS are history. The GitHub secrets
+  `PIVOT_OS_SYNC_URL` / `PIVOT_OS_SYNC_SECRET` are now unused (owner may delete them).
+
 - **2026-12-29 — new brand logo everywhere: silver feather + stacked "Pivot / Travel / Management" (owner chose B from rendered samples, confirmed twice):**
   The owner supplied the lockup (transparent WebP). Two headers were drawn through the real generator — A one line, B stacked — and the owner
   chose B, then confirmed "apply B everywhere". The dark tile is retired: the feather (cut from the master, `assets/brand/feather_200.png`)

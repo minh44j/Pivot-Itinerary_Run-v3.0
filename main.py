@@ -589,137 +589,14 @@ def email_disruptions(send_gmail, sender, alerts):
     return True
 
 
-# ── Pivot OS sync: push each produced itinerary to "Entries to Be Done" ─────
-# Producer side of PIVOT_OS_INTEGRATION.md. Best-effort HTTPS POST (stdlib only,
-# no new dependency). INERT until BOTH env vars are set, so it never affects runs
-# until Minhaj configures the secret. PII travels only to the configured endpoint
-# over TLS with a Bearer token; it is NEVER printed to the public Action log.
-#   PIVOT_OS_SYNC_URL     e.g. https://<pivot-os-host>/api/itinerary-sync
-#   PIVOT_OS_SYNC_SECRET  shared Bearer secret (== ITINERARY_SYNC_SECRET on their side)
-def notify_pivot_os(booking, pdf_url="", event="itinerary.created", source_ref="", dry_run=None):
-    """POST one itinerary event to Pivot OS. Returns a short outcome string
-    ('ok' | 'duplicate' | 'http-<code>' | 'error'), or None if not configured.
-    Never raises — a sync failure must not affect the itinerary run.
-    dry_run=True (or env PIVOT_OS_DRY_RUN) adds the X-Dry-Run header so Pivot OS
-    validates + echoes the mapping WITHOUT persisting — for a cautious first run."""
-    url = os.environ.get("PIVOT_OS_SYNC_URL")
-    secret = os.environ.get("PIVOT_OS_SYNC_SECRET")
-    if not url or not secret:
-        return None
-    if dry_run is None:
-        dry_run = bool(os.environ.get("PIVOT_OS_DRY_RUN"))
-    import urllib.request
-    import urllib.error
-    payload = extractors.pivot_os_payload(booking, pdf_url, event, source_ref)
-    body = json.dumps(payload).encode("utf-8")
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {secret}",
-        "Idempotency-Key": payload["idempotency_key"],
-    }
-    if dry_run:
-        headers["X-Dry-Run"] = "1"
-    req = urllib.request.Request(url, data=body, method="POST", headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            try:
-                data = json.loads(resp.read().decode("utf-8") or "{}")
-            except Exception:
-                data = {}
-            if isinstance(data, dict) and data.get("status") == "duplicate":
-                return "duplicate"       # PNR already a saved booking — expected, not an error
-            code = resp.getcode()
-            return "ok" if 200 <= code < 300 else f"http-{code}"
-    except urllib.error.HTTPError as e:
-        return f"http-{e.code}"          # 400/401/503/500 — retried next run if transient
-    except Exception:
-        return "error"
-
-
-# ── one-off backfill: re-send every processed booking to Pivot OS ───────────
-# processed_ids.json holds ONLY message ids (privacy), so the backfill rebuilds
-# each booking from its source email (fetch → detect portal → re-extract), then
-# POSTs itinerary.created. Idempotent (upsert by idempotency_key = the same
-# "<pnr>:confirmed:<message_id>" a normal send uses), so re-runs and overlap with
-# the live poll never duplicate; PNRs already SAVED in Pivot OS are auto-hidden
-# on their side. Set PIVOT_OS_DRY_RUN=1 to preview without persisting. Runs from
-# CI (needs Google creds + egress). Public-safe summary: counts only.
 def _portal_for(msg):
+    """The portal a ticket e-mail belongs to (sender AND subject), or None. Used by tools/."""
     subj = _header(msg, "Subject").lower()
     frm = _header(msg, "From").lower()
     for p in extractors.PORTALS:
         if p["subject"].lower() in subj and p["from"].lower() in frm:
             return p
     return None
-
-
-def _find_drive_pdf(drive, pnr):
-    """Best-effort: the branded PDF is uploaded as '<PNR>.pdf'. Return its Drive
-    webViewLink (newest match), or '' if not found."""
-    # Files are named '<PNR> - <Passenger>.pdf' (2026-11-18); older ones are '<PNR>.pdf'. 'name contains' matches both.
-    ref = "".join(c for c in str(pnr) if c.isalnum() or c in "_-")
-    if not ref:
-        return ""
-    try:
-        files = drive.files().list(
-            q=f"name contains '{ref}' and mimeType='application/pdf' and trashed=false",
-            fields="files(id,webViewLink,modifiedTime)", orderBy="modifiedTime desc",
-            pageSize=5).execute(num_retries=API_RETRIES).get("files", [])
-    except Exception:
-        return ""
-    return files[0].get("webViewLink", "") if files else ""
-
-
-def backfill_pivot_os():
-    if not (os.environ.get("PIVOT_OS_SYNC_URL") and os.environ.get("PIVOT_OS_SYNC_SECRET")):
-        print(json.dumps({"backfill": "skipped", "reason": "PIVOT_OS_SYNC_URL/SECRET not set"}))
-        return
-    gmail, drive = _services()
-    dry = bool(os.environ.get("PIVOT_OS_DRY_RUN"))
-    ids = [e["message_id"] for e in load_log()["processed"]]
-    try:
-        cap = int(os.environ.get("BACKFILL_LIMIT") or "0")   # 0 = all (for a small test run)
-    except ValueError:
-        cap = 0
-    if cap:
-        ids = ids[:cap]
-    t = {"total": len(ids), "sent": 0, "duplicate": 0, "skipped": 0, "error": 0, "dry_run": dry}
-    for mid in ids:
-        try:
-            msg = gmail.users().messages().get(
-                userId="me", id=mid, format="full").execute(num_retries=API_RETRIES)
-        except Exception:
-            t["skipped"] += 1                     # email gone / inaccessible
-            continue
-        portal = _portal_for(msg)
-        if not portal:
-            t["skipped"] += 1
-            continue
-        try:
-            if portal["source"] == "drive_pdf":
-                src = akbar_attachment_text(gmail, msg)
-                if not src:
-                    epoch = int(msg["internalDate"]) / 1000
-                    date_str = datetime.fromtimestamp(epoch, timezone.utc).strftime("%Y-%m-%d")
-                    src = akbar_pdf_text(drive, date_str, msg_epoch=epoch)
-            else:
-                src = _plain_body(msg)
-            data = portal["fn"](src, {"date": _email_date_ddmon(msg)})
-            data["portal"] = data.get("portal") or portal["name"]
-            if extractors.qc_check(data):
-                t["skipped"] += 1                 # can't rebuild cleanly — don't guess
-                continue
-            res = notify_pivot_os(data, _find_drive_pdf(drive, data.get("pnr", "")),
-                                  "itinerary.created", mid, dry_run=dry)
-            if res == "ok":
-                t["sent"] += 1
-            elif res == "duplicate":
-                t["duplicate"] += 1
-            else:
-                t["error"] += 1
-        except Exception:
-            t["error"] += 1
-    print(json.dumps({"pivot_os_backfill": t}, indent=2))
 
 
 # ── auto-draft a REVISED itinerary on an aJet schedule change / cancellation ──
@@ -782,12 +659,6 @@ def build_revised_itinerary(gmail, alert):
         os.replace(pdf_path, revised)
         if extractors.india_arrival(booking):
             _append_air_suvidha(revised)       # keep the guide on India arrivals
-        # Notify Pivot OS this booking changed (event=revised; best-effort, no-op
-        # if unconfigured). The saved-booking side surfaces it as "review".
-        try:
-            notify_pivot_os(booking, "", "itinerary.revised", alert.get("id", ""))
-        except Exception:
-            pass
         return revised
     except Exception:
         return None                            # fail safe — alert still ships
@@ -870,7 +741,7 @@ def process_manual_sheet(drive, send_gmail, sender, revision_log):
         pdf_path = build_pdf(data, os.path.join(OUT_DIR, date_sub), project_dir=PROJECT_DIR)
         if extractors.india_arrival(data):
             _append_air_suvidha(pdf_path)
-        link = upload_to_drive(drive, pdf_path, date_sub)
+        upload_to_drive(drive, pdf_path, date_sub)
         cs = _env("IMPERSONATE_USER") or sender
         email_pdf(send_gmail, sender, pdf_path, data, source_ref="manual sheet", to=to,
                   cc=(cs if cs and cs.lower() != to.lower() else None))
@@ -880,10 +751,6 @@ def process_manual_sheet(drive, send_gmail, sender, revision_log):
                                       "The sheet is clear for the next booking. Check the PDF against the ticket before forwarding it.")
         log(info.get("pnr"), "DONE", to)
         out["built"] += 1
-        try:
-            notify_pivot_os(data, link, "itinerary.created", "manual-sheet")
-        except Exception:
-            pass
     except Exception as e:
         out["errors"] += 1
         try:
@@ -977,17 +844,13 @@ def process_manual_form(drive, send_gmail, sender, revision_log, max_rows=5):
             pdf_path = build_pdf(data, os.path.join(OUT_DIR, date_sub), project_dir=PROJECT_DIR)
             if extractors.india_arrival(data):
                 _append_air_suvidha(pdf_path)
-            link = upload_to_drive(drive, pdf_path, date_sub)
+            upload_to_drive(drive, pdf_path, date_sub)
             cs = _env("IMPERSONATE_USER") or sender
             email_pdf(send_gmail, sender, pdf_path, data, source_ref="manual form", to=to,
                       cc=(cs if cs and cs.lower() != to.lower() else None))
             put(rownum, f"DONE {datetime.now().strftime('%d %b %H:%M')} — PDF e-mailed to {to}")
             log(info.get("pnr"), "DONE", to)
             out["built"] += 1
-            try:
-                notify_pivot_os(data, link, "itinerary.created", "manual-form")
-            except Exception:
-                pass
         except Exception as e:
             out["errors"] += 1
             try:
@@ -1014,14 +877,6 @@ def main():
     revision_log = load_revision_log()
     done_ids = processed_ids(log)
     created, skipped, flagged = [], [], []
-    pivot_os = {"ok": 0, "duplicate": 0, "error": 0}   # Pivot OS sync tallies (public-safe)
-
-    def _bump(outcome):
-        if outcome in ("ok", "duplicate"):
-            pivot_os[outcome] += 1
-        elif outcome:                                  # http-4xx/5xx / error (None = not configured)
-            pivot_os["error"] += 1
-
     for portal in extractors.PORTALS:
         if len(created) >= max_per_run:
             break
@@ -1097,12 +952,6 @@ def main():
                                     "reason": f"email-failed: {e}",
                                     "subject": _header(msg, "Subject")})
                 created.append({"pnr": data["pnr"], "portal": data["portal"], "link": link})
-                # Push to Pivot OS "Entries to Be Done" (best-effort; inert until
-                # configured; failure never affects the booking that already shipped).
-                try:
-                    _bump(notify_pivot_os(data, link, "itinerary.created", mid))
-                except Exception:
-                    _bump("error")
             except Exception as e:
                 flagged.append({"id": mid, "portal": portal["name"],
                                 "reason": f"error: {e}", "trace": traceback.format_exc()[-500:]})
@@ -1204,15 +1053,10 @@ def main():
         "flagged_reasons": sorted({(f.get("reason") or "").split(":")[0] for f in flagged}),
         "disruption_alerts": disruption_alerts,
         "revised_drafts": revised_drafts,
-        "pivot_os_sync": pivot_os,
         "manual_form": manual,
     }
     print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
-    import sys
-    if "--backfill-pivot-os" in sys.argv:
-        backfill_pivot_os()          # one-off: re-send all processed bookings
-    else:
-        main()
+    main()
