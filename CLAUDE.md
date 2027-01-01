@@ -158,6 +158,16 @@ proceed with stated assumptions.
 
 ## 8. What has been polished (recent history)
 
+- **2027-01-01 — Akbar "Passenger name missing" when a MEAL was bought (weekly check):**
+  Two old flags (flydubai, IndiGo; both trips long past, one re-issued at the time from a later "Ticket Copy") shared a live cause: Akbar
+  prints the meal in an `ADDITIONAL ADD-ONS` column beside the name, so the line reads `Mr. <name> Standard meal` or `Mr. <name> - 0.00` and
+  the name pattern (ticket number or end of line) never ends. New `akbar_names_from_words()` reads the Name column by X-POSITION, like the
+  terminals and airport codes; `ctx["names"]` is passed by `main.py`, `tools/manual_issue.py`, `tools/sweep_overnight.py`. It answers only
+  when the add-on column exists; a name wrapped onto a second line, or a table running off the page, returns nothing and the ticket still flags.
+  **Replay old vs new: zero fields changed on the 12 pinned real tickets and on the week's 6 Akbar PDFs** (one pinned Fly Jinnah ticket has
+  this column too, and gives the same names). Two scrubbed fixtures, `tests/test_akbar_meal_column.py`; 509 tests pass.
+  Not a bug: a third old flag's first ticket PDF has an EMPTY Traveler table; refusing it was right.
+
 - **2026-12-29 — new brand logo everywhere: silver feather + stacked "Pivot / Travel / Management" (owner chose B from rendered samples, confirmed twice):**
   The owner supplied the lockup (transparent WebP). Two headers were drawn through the real generator — A one line, B stacked — and the owner
   chose B, then confirmed "apply B everywhere". The dark tile is retired: the feather (cut from the master, `assets/brand/feather_200.png`)

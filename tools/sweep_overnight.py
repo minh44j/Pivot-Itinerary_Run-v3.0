@@ -66,6 +66,7 @@ def run():
                     if words:
                         ctx["terminals"] = E.akbar_terminals_from_words(words)
                         ctx["codes"] = E.akbar_codes_from_words(words)
+                        ctx["names"] = E.akbar_names_from_words(words)
                 else:
                     src = M._plain_body(msg)
                 if not src:
