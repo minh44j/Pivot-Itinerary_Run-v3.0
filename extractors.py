@@ -809,6 +809,56 @@ def akbar_codes_from_words(words):
     return out
 
 
+_NAME_TITLE = re.compile(r"(?:Mr|Mrs|Ms|Mstr|Master|Miss|Dr)\.?", re.I)
+
+
+def akbar_names_from_words(words):
+    """Passenger names from a Traveler table that has an "ADDITIONAL ADD-ONS" column, attributed by X-POSITION.
+
+    2027-01-01: when a meal is bought, Akbar prints it in a column beside the name, so the flattened line reads
+    "Mr. <name> Standard meal" or "Mr. <name> - 0.00". The name pattern needs a ticket number or the end of the line
+    there, so no name was found and the ticket flagged "Passenger name missing". Where the meal text ends and the name
+    begins cannot be told from the line; in the PDF the Name column and the next column have their own left edges.
+
+    Returns [] (caller keeps the text-based names) when there is no add-on column, and also when a table is not fully
+    understood - a row in the Name column without a title (a wrapped name), or a table that runs off the page.
+    """
+    rows = {}
+    for w in words:
+        rows.setdefault((w.get("page", 0), round(float(w["top"]))), []).append(w)
+    keys = sorted(rows)
+    for k in keys:
+        rows[k].sort(key=lambda w: float(w["x0"]))
+    names = []
+    for i, k in enumerate(keys):
+        head = rows[k]
+        txt = [w["text"] for w in head]
+        if txt[:2] != ["Code", "Name"] or len(txt) < 3:
+            continue
+        if not any("ADD-ONS" in [w["text"] for w in rows[j]] for j in keys[max(0, i - 3):i] if j[0] == k[0]):
+            continue
+        left, right = float(head[1]["x0"]) - 3, float(head[2]["x0"]) - 3
+        closed = False
+        for j in keys[i + 1:]:
+            if j[0] != k[0]:
+                break
+            if rows[j][0]["text"] in ("Baggage", "Carry-On", "Base"):
+                closed = True
+                break
+            cell = [w["text"] for w in rows[j] if left <= float(w["x0"]) < right]
+            if not cell:
+                continue
+            if len(cell) < 2 or not _NAME_TITLE.fullmatch(cell[0]):
+                return []
+            names.append(" ".join(cell))
+        if not closed:
+            return []
+    first = {}
+    for n in names:                       # the table repeats per direction / per copy of the ticket
+        first.setdefault(n.upper(), n)
+    return list(first.values())
+
+
 # 2026-12-07 (Saudia RUH->MNL, AS261997991): Akbar printed the "Ticket No." cell as a LETTERS-AND-DIGITS value
 # ("A2EA6797E5"-shape) instead of the usual all-digit e-ticket, so the digit patterns found nothing and the PDF said
 # "N/A" although the ticket states a value. Read ONLY as a last resort (no digit ticket anywhere), ONLY inside a
@@ -917,6 +967,9 @@ def extract_akbar(pdf_text, ctx=None):
         if nm.upper() not in seen:
             seen.add(nm.upper())
             names.append(nm)
+    # 2027-01-01: a meal column beside the names hides some or all of them from the pattern above; the column
+    # positions are then the better evidence (empty for every ticket without that column).
+    names = (ctx or {}).get("names") or names
     # Ticket numbers: 'EXKT <num>' OR a plain 10+ digit number in the Traveler
     # section (Akbar's 'Ticket No.' column). Bound to that section to avoid
     # picking up fare/footer numbers.
