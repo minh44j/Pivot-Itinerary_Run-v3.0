@@ -71,6 +71,7 @@ def run():
     if words:
         ctx["terminals"] = extractors.akbar_terminals_from_words(words)
         ctx["codes"] = extractors.akbar_codes_from_words(words)
+        ctx["names"] = extractors.akbar_names_from_words(words)
     data = portal["fn"](src, ctx)
 
     pax = _eticket_passengers(gmail, names_id)

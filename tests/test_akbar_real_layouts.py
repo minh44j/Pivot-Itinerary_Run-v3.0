@@ -22,7 +22,8 @@ KEYS = ("flight_no", "airline", "dep_iata", "arr_iata", "dep_city", "arr_city", 
 def _run(path):
     fx = json.loads(path.read_text(encoding="utf-8"))
     words = fx["words"]
-    ctx = {"date": fx["date"], "terminals": E.akbar_terminals_from_words(words), "codes": E.akbar_codes_from_words(words)}
+    ctx = {"date": fx["date"], "terminals": E.akbar_terminals_from_words(words), "codes": E.akbar_codes_from_words(words),
+           "names": E.akbar_names_from_words(words)}
     return fx, E.extract_akbar(fx["text"], ctx)
 
 
